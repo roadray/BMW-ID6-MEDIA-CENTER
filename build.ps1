@@ -132,19 +132,30 @@ try {
             Write-Host "No supported Python 3.10-3.14 x64 found. Preparing private Python 3.12.10..."
             Get-PrivatePythonInstaller -Url $installerUrl -Destination $installer
 
+            # Remove an incomplete previous private runtime before retrying.
+            if (Test-Path $runtimeDir) {
+                Write-Host "[Python runtime] Removing incomplete runtime directory..."
+                Remove-Item $runtimeDir -Recurse -Force
+            }
             New-Item -ItemType Directory -Force -Path $runtimeDir | Out-Null
+            $installerLog = Join-Path $LogDir ("python-install-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log")
             Write-Host "[Python runtime] Installing privately to: $runtimeDir"
-            $targetArg = 'TargetDir="' + $runtimeDir + '"'
-            $install = Start-Process -FilePath $installer -ArgumentList @(
-                "/quiet", "InstallAllUsers=0", $targetArg,
-                "Include_pip=1", "Include_launcher=0", "Include_test=0",
-                "PrependPath=0", "Shortcuts=0"
-            ) -Wait -PassThru
+            Write-Host "[Python runtime] Installer log: $installerLog"
+            # Use one quoted argument string for Windows PowerShell 5.1 compatibility.
+            $installArgs = '/quiet InstallAllUsers=0 "TargetDir=' + $runtimeDir + '" Include_pip=1 Include_launcher=0 Include_test=0 PrependPath=0 Shortcuts=0 /log "' + $installerLog + '"'
+            $install = Start-Process -FilePath $installer -ArgumentList $installArgs -Wait -PassThru
+            Write-Host "[Python runtime] Installer exit code: $($install.ExitCode)"
             if ($install.ExitCode -ne 0 -and $install.ExitCode -ne 3010) {
-                throw "Private Python installation failed (exit code $($install.ExitCode))."
+                throw "Private Python installation failed (exit code $($install.ExitCode)). Installer log: $installerLog"
             }
             $runtimePython = Join-Path $runtimeDir "python.exe"
-            if (-not (Test-Path $runtimePython)) { throw "Private Python was not installed at $runtimePython." }
+            if (-not (Test-Path $runtimePython)) {
+                $logTail = ""
+                if (Test-Path $installerLog) {
+                    $logTail = (Get-Content $installerLog -Tail 35 -ErrorAction SilentlyContinue) -join [Environment]::NewLine
+                }
+                throw ("Installer exit code {0}, but python.exe was not created at {1}. Installer log: {2}. Last log lines: {3}" -f $install.ExitCode, $runtimePython, $installerLog, $logTail)
+            }
             Write-Host "[Python runtime] Installation verified."
             New-BuildVenv -Command $runtimePython
         }
