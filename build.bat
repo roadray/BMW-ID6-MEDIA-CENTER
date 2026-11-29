@@ -1,18 +1,19 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-where py >nul 2>nul || (echo Python 3.11 이상이 필요합니다.& pause & exit /b 1)
-if not exist .venv py -3 -m venv .venv
-call .venv\Scripts\activate.bat
-python -m pip install --upgrade pip
-pip install -r requirements-build.txt
-if errorlevel 1 goto error
-pyinstaller --noconfirm --clean --onefile --windowed --name BMW-ID6-MEDIA-CENTER app\main.py
-if errorlevel 1 goto error
-echo 빌드 완료: dist\BMW-ID6-MEDIA-CENTER.exe
+where powershell.exe >nul 2>nul
+if errorlevel 1 (
+  echo Windows PowerShell을 찾을 수 없습니다.
+  pause
+  exit /b 1
+)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0build.ps1"
+if errorlevel 1 (
+  echo.
+  echo EXE 빌드에 실패했습니다. build-logs 폴더의 로그를 확인하세요.
+  pause
+  exit /b 1
+)
+echo.
+echo 완료: dist\BMW-ID6-MEDIA-CENTER.exe
 pause
-exit /b 0
-:error
-echo 빌드 실패. 위 오류를 확인하세요.
-pause
-exit /b 1
