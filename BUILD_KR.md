@@ -27,9 +27,5 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -NoExit -File ".\build.ps1" -C
 ## GitHub Actions
 저장소의 **Actions → Windows Build**에서 실행 상태를 확인합니다. 성공한 실행의 Artifacts에서 `BMW-ID6-MEDIA-CENTER-Windows-x64`를 내려받을 수 있습니다.
 
-## Telegram 문의
-전화번호: **+82 10 4573 1281**  
-앱의 **정보 / 문의** 탭에서 Telegram 버튼을 누르거나 https://t.me/+821045731281 을 사용합니다.
-
 ## 안전 범위
 이 패키지는 Windows PC용 GUI입니다. ECU 코딩, 플래싱, SSH 잠금 해제, 펌웨어 변경 또는 차량에 쓰기 명령을 전송하지 않습니다.
