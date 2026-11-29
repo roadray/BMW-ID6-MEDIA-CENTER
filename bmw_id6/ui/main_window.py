@@ -1,8 +1,6 @@
-from PySide6.QtCore import QUrl
-from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
-    QLabel, QMainWindow, QMessageBox, QPushButton, QTextEdit, QVBoxLayout,
+    QCheckBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel,
+    QMainWindow, QMessageBox, QPushButton, QTextEdit, QVBoxLayout,
     QWidget, QTabWidget, QLineEdit
 )
 from bmw_id6.services.ssh_external import launch_client, check_port
@@ -13,8 +11,6 @@ from bmw_id6.services.session import record_event
 from bmw_id6.services.logger import get_logger
 
 VERSION = "0.1.1"
-TELEGRAM_PHONE = "+82 10 4573 1281"
-TELEGRAM_URL = "https://t.me/+821045731281"
 log = get_logger()
 
 
@@ -33,7 +29,6 @@ class MainWindow(QMainWindow):
             QPushButton:hover { background:#2186A5; }
             QLineEdit { background:#243746; border:1px solid #405968; border-radius:6px; padding:8px; color:white; }
             QTextEdit { background:#0B1116; border:1px solid #304652; border-radius:7px; }
-            QListWidget { background:#172630; border:0; padding:7px; }
             QTabWidget::pane { border:1px solid #304652; }
             QTabBar::tab { background:#1B2A34; padding:10px 16px; }
             QTabBar::tab:selected { background:#24536A; }
@@ -60,7 +55,7 @@ class MainWindow(QMainWindow):
         brand = QLabel("BMW\nID6 MEDIA")
         brand.setStyleSheet("font-size:23px;font-weight:800;color:#4BA8FF;padding:8px")
         nav.addWidget(brand)
-        menu = QLabel("DASHBOARD\n\nVEHICLE PROFILE\n\nPRE-CHECKLIST\n\nACTIVITY LOG\n\nABOUT")
+        menu = QLabel("DASHBOARD\n\nVEHICLE PROFILE\n\nPRE-CHECKLIST\n\nACTIVITY LOG")
         menu.setStyleSheet("color:#AFC2D2;padding:12px;line-height:1.5")
         nav.addWidget(menu)
         nav.addStretch()
@@ -134,33 +129,12 @@ class MainWindow(QMainWindow):
         log_layout.addWidget(self.output)
         self.tabs.addTab(logs, "작업 로그")
 
-        about = QWidget()
-        about_layout = QVBoxLayout(about)
-        about_layout.addWidget(QLabel(
-            f"<h2>BMW ID6 MEDIA CENTER v{VERSION}</h2>"
-            "<p>Windows PC용 초기 GUI 도구입니다.</p>"
-            "<p>차량 ECU 코딩, 플래싱, SSH 잠금 해제, 펌웨어 변경, YouTube/OTT 재생 기능은 제공하지 않습니다.</p>"
-            f"<p><b>Telegram 문의:</b> {TELEGRAM_PHONE}</p>"
-        ))
-        telegram = QPushButton("Telegram으로 문의하기")
-        telegram.clicked.connect(self.open_telegram)
-        telegram.setMaximumWidth(240)
-        about_layout.addWidget(telegram)
-        about_layout.addStretch()
-        self.tabs.addTab(about, "정보 / 문의")
-
         outer.addLayout(body, 5)
 
     def say(self, message):
         if hasattr(self, "output"):
             self.output.append(message)
         log.info(message)
-
-    def open_telegram(self):
-        if not QDesktopServices.openUrl(QUrl(TELEGRAM_URL)):
-            QMessageBox.warning(self, "Telegram", "Telegram 링크를 열지 못했습니다. 전화번호를 사용해 Telegram에서 직접 검색하세요.")
-        else:
-            self.say("Telegram 문의 링크를 열었습니다.")
 
     def pick(self):
         path, _ = QFileDialog.getOpenFileName(self, "외부 SSH 프로그램 선택", "", "Programs (*.exe)")
