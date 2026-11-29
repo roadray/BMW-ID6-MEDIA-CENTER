@@ -38,6 +38,55 @@ function New-BuildVenv {
     }
 }
 
+function Get-PrivatePythonInstaller {
+    param([string]$Url, [string]$Destination)
+    Write-Host "[Python runtime] Download source: $Url"
+    Write-Host "[Python runtime] Destination: $Destination"
+    if (Test-Path $Destination) {
+        $existing = Get-Item $Destination
+        if ($existing.Length -ge 10000000) {
+            Write-Host "[Python runtime] Reusing existing installer ($([math]::Round($existing.Length/1MB,1)) MB)."
+            return
+        }
+        Remove-Item $Destination -Force
+    }
+
+    $curl = Get-Command curl.exe -CommandType Application -ErrorAction SilentlyContinue
+    if ($curl) {
+        Write-Host "[Python runtime] Downloading with curl.exe (max 5 minutes; retry enabled)..."
+        & $curl.Source --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 300 --output $Destination $Url
+        $curlExit = $LASTEXITCODE
+        if ($curlExit -ne 0) {
+            if (Test-Path $Destination) { Remove-Item $Destination -Force -ErrorAction SilentlyContinue }
+            throw "Python installer download failed using curl.exe (exit code $curlExit). Check network, proxy, firewall, or antivirus."
+        }
+    } else {
+        Write-Host "[Python runtime] curl.exe not found. Using PowerShell download with a 5-minute timeout..."
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        try {
+            Invoke-WebRequest -Uri $Url -OutFile $Destination -UseBasicParsing -TimeoutSec 300
+        } catch {
+            if (Test-Path $Destination) { Remove-Item $Destination -Force -ErrorAction SilentlyContinue }
+            throw "Python installer download failed: $($_.Exception.Message)"
+        }
+    }
+
+    if (-not (Test-Path $Destination)) { throw "Download command finished but installer file does not exist." }
+    $downloaded = Get-Item $Destination
+    if ($downloaded.Length -lt 10000000) {
+        Remove-Item $Destination -Force -ErrorAction SilentlyContinue
+        throw "Downloaded installer is too small ($($downloaded.Length) bytes); likely an incomplete download or proxy error."
+    }
+    Write-Host "[Python runtime] Download complete: $([math]::Round($downloaded.Length/1MB,1)) MB"
+
+    $signature = Get-AuthenticodeSignature -FilePath $Destination
+    if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "Python Software Foundation") {
+        Remove-Item $Destination -Force -ErrorAction SilentlyContinue
+        throw "Downloaded Python installer signature is invalid or is not signed by Python Software Foundation. The file was rejected."
+    }
+    Write-Host "[Python runtime] Digital signature verified: $($signature.SignerCertificate.Subject)"
+}
+
 try {
     Write-Host "==================================================" -ForegroundColor Cyan
     Write-Host " BMW ID6 MEDIA CENTER v0.1.1 - Windows EXE Builder" -ForegroundColor Cyan
@@ -81,14 +130,10 @@ try {
             $installer = Join-Path $env:TEMP "python-3.12.10-amd64.exe"
             $installerUrl = "https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe"
             Write-Host "No supported Python 3.10-3.14 x64 found. Preparing private Python 3.12.10..."
-            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-            if (-not (Test-Path $installer) -or (Get-Item $installer).Length -lt 10000000) {
-                Invoke-WebRequest -Uri $installerUrl -OutFile $installer -UseBasicParsing
-            }
-            if (-not (Test-Path $installer) -or (Get-Item $installer).Length -lt 10000000) {
-                throw "Python installer download is incomplete. Check internet access, proxy, or antivirus."
-            }
+            Get-PrivatePythonInstaller -Url $installerUrl -Destination $installer
+
             New-Item -ItemType Directory -Force -Path $runtimeDir | Out-Null
+            Write-Host "[Python runtime] Installing privately to: $runtimeDir"
             $targetArg = 'TargetDir="' + $runtimeDir + '"'
             $install = Start-Process -FilePath $installer -ArgumentList @(
                 "/quiet", "InstallAllUsers=0", $targetArg,
@@ -100,6 +145,7 @@ try {
             }
             $runtimePython = Join-Path $runtimeDir "python.exe"
             if (-not (Test-Path $runtimePython)) { throw "Private Python was not installed at $runtimePython." }
+            Write-Host "[Python runtime] Installation verified."
             New-BuildVenv -Command $runtimePython
         }
     }
