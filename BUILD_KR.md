@@ -2,36 +2,34 @@
 
 ## 준비물
 - Windows 10 또는 Windows 11 64비트
-- Python 3.11 x64
-- 인터넷 연결(최초 의존성 설치 시)
+- 인터넷 연결 (최초 빌드 시 Python/패키지 다운로드)
 
-Visual Studio 2022는 소스 편집용으로 사용할 수 있지만 EXE 빌드에 필수는 아닙니다.
+Visual Studio 2022는 소스 편집용으로 사용할 수 있으며 EXE 빌드 필수 조건은 아닙니다.
 
-## 가장 쉬운 방법
-1. 저장소 ZIP을 내려받아 압축을 풉니다.
-2. Python 3.11 x64를 설치합니다. 설치 화면에서 **Add Python to PATH**를 선택합니다.
-3. 압축 해제 폴더에서 `build.bat`를 더블클릭합니다.
-4. 완료되면 `dist\BMW-ID6-MEDIA-CENTER.exe`가 생성됩니다.
+## 빌드
+1. 저장소의 최신 main ZIP을 내려받아 새 폴더에 압축을 풉니다.
+2. 프로젝트 폴더에서 `build.bat`를 더블클릭합니다.
+3. 완료되면 `dist\BMW-ID6-MEDIA-CENTER.exe`가 생성됩니다.
+4. 실패하면 `build-logs` 폴더의 가장 최신 로그를 확인합니다.
+
+빌드 스크립트는 64비트 Python 3.10~3.14를 찾아 사용합니다. 호환 버전이 없으면 프로젝트 내부 `.python-runtime`에 Python 3.12 런타임을 설치합니다. 기존 Python 3.15 등은 변경하거나 삭제하지 않습니다.
 
 ## PowerShell로 빌드
-PowerShell을 열고 프로젝트 폴더에서 다음 명령을 실행합니다.
-
+프로젝트 폴더에서 실행:
 ```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\build.ps1 -Clean
+powershell.exe -NoProfile -ExecutionPolicy Bypass -NoExit -File ".\build.ps1" -Clean
 ```
 
-## 소스 실행
-`run_from_source.bat`를 실행하면 가상환경을 만들고 런타임 패키지를 설치한 뒤 GUI를 실행합니다.
-
-## 빌드 문제 확인
-- 빌드 로그는 `build-logs` 폴더에 저장됩니다.
-- Python이 인식되지 않으면 Python 3.11 x64를 재설치하고 PATH 옵션을 확인합니다.
-- 회사/기관 네트워크에서 PyPI 접속이 차단되면 패키지 설치가 실패할 수 있습니다.
-- EXE 실행 시 Windows SmartScreen 경고가 나타날 수 있습니다. 배포 전 코드 서명은 별도 작업입니다.
+## 결과물
+- 실행 파일: `dist\BMW-ID6-MEDIA-CENTER.exe`
+- 빌드 로그: `build-logs\build-YYYYMMDD-HHMMSS.log`
 
 ## GitHub Actions
 저장소의 **Actions → Windows Build**에서 실행 상태를 확인합니다. 성공한 실행의 Artifacts에서 `BMW-ID6-MEDIA-CENTER-Windows-x64`를 내려받을 수 있습니다.
 
-## 주의
-이 빌드 패키지는 Windows PC용 GUI만 생성합니다. BMW 차량 ECU 코딩, 플래싱, SSH 변경 또는 차량에 명령을 전송하는 기능을 생성하지 않습니다.
+## Telegram 문의
+전화번호: **+82 10 4573 1281**  
+앱의 **정보 / 문의** 탭에서 Telegram 버튼을 누르거나 https://t.me/+821045731281 을 사용합니다.
+
+## 안전 범위
+이 패키지는 Windows PC용 GUI입니다. ECU 코딩, 플래싱, SSH 잠금 해제, 펌웨어 변경 또는 차량에 쓰기 명령을 전송하지 않습니다.
