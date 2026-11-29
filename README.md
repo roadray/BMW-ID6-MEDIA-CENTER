@@ -4,26 +4,28 @@
 **Platform:** Windows 10/11 x64  
 **UI:** Python + PySide6
 
-BMW G30 / NBT EVO iDrive 6 환경을 위한 PC 측 미디어센터·진단 보조 GUI의 초기 공개 버전입니다.
+BMW G30 / NBT EVO iDrive 6 환경을 위한 Windows PC용 미디어센터 GUI 초기 버전입니다.
 
-## 포함 기능
-- 차량/헤드유닛 기본 정보 메모
-- 연결 전 준비 상태 체크리스트
-- PC 네트워크 어댑터 및 IP 정보 표시
-- 작업 로그 보기 및 저장
-- 한국어 UI
-- PyInstaller EXE 빌드 스크립트와 GitHub Actions
+## 주요 구성
+- 한국어 PySide6 GUI
+- 차량 작업 전 준비 체크리스트
+- PC 네트워크 정보 표시 및 작업 로그 저장
+- PyInstaller 단일 EXE 빌드 구성
+- GitHub Actions Windows x64 자동 빌드
+
+## EXE 빌드
+1. Windows 10/11 64비트와 Python 3.11 x64를 준비합니다.
+2. 저장소 ZIP을 내려받아 압축을 풉니다.
+3. `build.bat`를 실행합니다.
+4. 결과 파일: `dist\BMW-ID6-MEDIA-CENTER.exe`
+
+PowerShell에서는 `.`build.ps1 -Clean`을 실행할 수 있습니다. 자세한 내용은 [BUILD_KR.md](BUILD_KR.md)를 참고하세요.
+
+## GitHub Actions 빌드
+저장소의 **Actions → Windows Build**에서 실행 상태를 확인하고, 성공한 실행의 Artifacts에서 Windows EXE를 받을 수 있습니다.
 
 ## 안전 범위
-이 버전은 차량 ECU에 쓰기 작업을 수행하지 않습니다. 코딩, 플래싱, SSH 잠금 해제, 펌웨어 변경, 차량 네트워크 명령 전송 기능은 포함하지 않습니다. 표시되는 PC 네트워크 정보는 차량 연결이나 ECU 통신 성공을 의미하지 않습니다.
-
-## 실행
-1. Windows 10/11 64비트에서 Python 3.11 이상 설치
-2. `run_from_source.bat` 실행
-3. 또는 `build.bat` 실행 후 `dist\BMW-ID6-MEDIA-CENTER.exe` 실행
+이 버전은 ECU 쓰기, 코딩, 플래싱, SSH 잠금 해제, 펌웨어 변경 또는 차량 네트워크 명령 전송 기능을 제공하지 않습니다. 화면에 표시되는 네트워크 정보는 PC 정보이며 차량 연결 성공을 의미하지 않습니다.
 
 ## Visual Studio 2022
-폴더를 Visual Studio 2022에서 열어 Python 프로젝트로 편집할 수 있습니다. 필수 IDE는 아니며 명령줄 빌드는 Python 가상환경을 사용합니다.
-
-## 버전
-0.1.1 — 초기 실행 가능한 GUI 골격, 빌드 스크립트, Windows CI 구성.
+Visual Studio 2022는 소스 편집에 사용할 수 있으나 EXE 빌드의 필수 조건은 아닙니다.
