@@ -31,6 +31,11 @@ try {
     Write-Host "=== BMW ID6 MEDIA CENTER v0.1.1 Windows EXE build ===" -ForegroundColor Cyan
     Write-Host "Checking installed Python interpreters..."
 
+    if ((Test-Path $Python) -and -not (Test-PythonCandidate -Command $Python -PrefixArgs @())) {
+        Write-Host "Existing virtual environment uses an unsupported Python version; recreating it."
+        Remove-Item $Venv -Recurse -Force
+    }
+
     if (-not (Test-Path $Python)) {
         if (Test-Path $Venv) { Remove-Item $Venv -Recurse -Force }
 
