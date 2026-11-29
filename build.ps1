@@ -126,6 +126,46 @@ try {
         }
 
         if (-not $selected) {
+            # The Python installer can report success while reusing an already
+            # registered 3.12 installation instead of populating .python-runtime.
+            # Resolve that existing interpreter directly before attempting a
+            # private installer, and never alter the user's global PATH.
+            $registeredPython = @()
+            $registryLocations = @(
+                @{ Hive = [Microsoft.Win32.Registry]::CurrentUser; Path = "Software\Python\PythonCore\3.12\InstallPath" },
+                @{ Hive = [Microsoft.Win32.Registry]::LocalMachine; Path = "Software\Python\PythonCore\3.12\InstallPath" },
+                @{ Hive = [Microsoft.Win32.Registry]::LocalMachine; Path = "Software\WOW6432Node\Python\PythonCore\3.12\InstallPath" }
+            )
+            foreach ($location in $registryLocations) {
+                try {
+                    $key = $location.Hive.OpenSubKey($location.Path)
+                    if ($key) {
+                        $installPath = $key.GetValue("")
+                        $key.Close()
+                        if ($installPath) {
+                            $candidatePath = Join-Path ([string]$installPath) "python.exe"
+                            if (Test-Path $candidatePath) { $registeredPython += $candidatePath }
+                        }
+                    }
+                } catch {}
+            }
+            $registeredPython += @(
+                (Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\python.exe"),
+                (Join-Path $env:ProgramFiles "Python312\python.exe")
+            )
+            foreach ($candidatePath in ($registeredPython | Select-Object -Unique)) {
+                if (Test-Path $candidatePath) {
+                    if (Test-PythonCandidate -Command $candidatePath) {
+                        Write-Host "Using registered Python 3.12 (64-bit): $candidatePath"
+                        New-BuildVenv -Command $candidatePath
+                        $selected = $true
+                        break
+                    }
+                }
+            }
+        }
+
+        if (-not $selected) {
             $runtimeDir = Join-Path $PSScriptRoot ".python-runtime"
             $installer = Join-Path $env:TEMP "python-3.12.10-amd64.exe"
             $installerUrl = "https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe"
