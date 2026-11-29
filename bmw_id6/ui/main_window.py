@@ -1,10 +1,9 @@
-import sys
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
     QLabel, QMainWindow, QMessageBox, QPushButton, QTextEdit, QVBoxLayout,
-    QWidget, QTabWidget
+    QWidget, QTabWidget, QLineEdit
 )
 from bmw_id6.services.ssh_external import launch_client, check_port
 from bmw_id6.services.github_release import latest_release
@@ -104,9 +103,9 @@ class MainWindow(QMainWindow):
 
         tools = QWidget()
         tool_layout = QVBoxLayout(tools)
-        self.host = __import__("PySide6.QtWidgets", fromlist=["QLineEdit"]).QLineEdit()
+        self.host = QLineEdit()
         self.host.setPlaceholderText("장비 IP 주소 (선택)")
-        self.port = __import__("PySide6.QtWidgets", fromlist=["QLineEdit"]).QLineEdit("22")
+        self.port = QLineEdit("22")
         self.port.setMaximumWidth(100)
         tool_layout.addWidget(self.card("SSH TARGET HOST", self.host))
         tool_layout.addWidget(self.port)
