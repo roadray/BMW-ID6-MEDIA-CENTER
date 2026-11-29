@@ -1,33 +1,33 @@
-# PyInstaller one-file Windows GUI build specification
-from PyInstaller.utils.hooks import collect_submodules
-
+# PyInstaller 6.x one-file Windows GUI build.
+# PySide6 Qt plugins are collected by PyInstaller's built-in Qt hooks.
 block_cipher = None
 
 a = Analysis(
     ["app/main.py"],
-    pathex=[],
+    pathex=["."],
     binaries=[],
     datas=[],
-    hiddenimports=collect_submodules("PySide6"),
+    hiddenimports=[],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
     excludes=["tkinter"],
     noarchive=False,
 )
+
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+
 exe = EXE(
     pyz,
     a.scripts,
     a.binaries,
-    a.zipfiles,
     a.datas,
     [],
     name="BMW-ID6-MEDIA-CENTER",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
+    upx=False,
     upx_exclude=[],
     runtime_tmpdir=None,
     console=False,
