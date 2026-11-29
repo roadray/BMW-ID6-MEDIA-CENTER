@@ -1,9 +1,9 @@
 # PyInstaller 6.x one-file Windows GUI build.
-# PySide6 Qt plugins are collected by PyInstaller's built-in Qt hooks.
+# Build the actual application entry point (root main.py), not the legacy app/main.py.
 block_cipher = None
 
 a = Analysis(
-    ["app/main.py"],
+    ["main.py"],
     pathex=["."],
     binaries=[],
     datas=[],
