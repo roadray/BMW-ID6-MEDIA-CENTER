@@ -99,14 +99,14 @@ if [ "$RESTART" = 0 ]; then echo; echo "Installed. Restart the head unit to star
 # --- 4. restart + check ---------------------------------------------------------------------------------------------------------
 step "4/4 restart of the head unit (about 1-2 minutes)"
 sh maptool.sh visit2-reboot || true
-sleep 40
+sleep "${INSTALL_WAIT:-40}"
 tries=0
 until sh maptool.sh status > /dev/null 2>&1; do
     tries=$((tries + 1)); [ $tries -lt 30 ] || { echo "The head unit did not come back within ~6 minutes: check it, then: sh maptool.sh visit2-check"; exit 1; }
     sleep 10
 done
 echo "Head unit is back. Waiting for CarPlay to connect..."
-sleep 60
+sleep "${INSTALL_SETTLE:-60}"
 [ "$MAP" = 1 ] && sh maptool.sh visit2-check | tail -25
 cat <<'EOF'
 

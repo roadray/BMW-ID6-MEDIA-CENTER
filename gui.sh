@@ -13,6 +13,7 @@ if [ -z "${MAPTOOL_TEST_ROOT:-}" ]; then
     [ -n "$HU_HOST" ] || { echo "결과: 헤드유닛을 찾지 못했습니다. 시동, ENET 케이블, iDrive 화면을 확인하세요. SSH가 닫혀 있어도 이렇게 나옵니다."; exit 2; }
     [ -n "$HU_PASSWORD" ] || { echo "결과: 헤드유닛 비밀번호를 입력하세요."; exit 2; }
     export HU_HOST
+else HU_PASSWORD=${HU_PASSWORD:-virtual}   # no car: nothing to log in to
 fi
 export HU_PASSWORD
 case "$action" in

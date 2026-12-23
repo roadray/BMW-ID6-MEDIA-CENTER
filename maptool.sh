@@ -215,7 +215,7 @@ LIBCONN_SHA=0e12c12ee972cf07   # the libconn_carplay.so the hook was built and t
 # a re-install copied the wrapper script over the binary). Must match the visit-1 copy exactly.
 CONN_SRC=$R0/fs/sda0/opt/conn/bin/Connectivity
 CONN_SHA=6c0b2b369404da1668005a2571258ba6c98b0f18fd238e3773a2bf217e789755
-[ -n "$R0" ] && LIBCONN_SHA=${MAPTOOL_TEST_LIBCONN_SHA:-$LIBCONN_SHA}   # self-tests only (fake unit)
+[ -n "$R0" ] && LIBCONN_SHA=${MAPTOOL_TEST_LIBCONN_SHA:-$LIBCONN_SHA} CONN_SHA=${MAPTOOL_TEST_CONN_SHA:-$CONN_SHA}   # self-tests and virtual.sh only (fake unit)
 # Every address the hook uses is in libconn_carplay.so, so that file must be the analysed build. Connectivity is only copied and
 # started with the hook preloaded: another build is accepted when it is a complete ARM program (never a script or a cut copy).
 fw_version() {  # read-only; prints the software versions of the head unit (no VIN, no serial numbers)
@@ -392,15 +392,16 @@ case "$ACTION" in
     visit2-off) connect; r "rm -f $UD/enable $UD/enable.auto-off $UD/auto_off_starts; [ -f $UD/mapsvc.sh ] && ksh $UD/mapsvc.sh stop" | tee -a "$LOG"; say "hook off from the next restart" ;;
     visit2-reboot)
         connect
+        [ -n "$R0" ] && { r "[ ! -f $R0/restart.sh ] || sh $R0/restart.sh" | tee -a "$LOG"; exit 0; }   # fake unit
         rb=/var/opt/hmi/data/rw/Plugins/CarPlayMenu/libcpreboot.so
         r "[ -f $rb ]" || die "st1ng's libcpreboot.so not found: restart the head unit by hand (hold the volume knob ~30 s)"
         say "== restarting the head unit (st1ng's libcpreboot: sync + sysmgr_reboot); the connection drops now"
         r "LD_PRELOAD=$rb /bin/cat < /dev/null" 2>&1 | tee -a "$LOG" || true ;;
     visit2-check)
         connect
-        r "echo '--- boot log'; cat /dev/shmem/mapproject-boot.log 2>/dev/null; echo '--- link'; ls -l /opt/conn/bin/Connectivity;
+        r "echo '--- boot log'; cat $R0/dev/shmem/mapproject-boot.log 2>/dev/null; echo '--- link'; ls -l $R0/opt/conn/bin/Connectivity;
            echo '--- Connectivity libraries'; pidin -p Connectivity mem 2>/dev/null | grep -E 'cpmap|cppinch|Connectivity' | head;
-           echo '--- tries'; cat $UD/boot_tries 2>/dev/null; ls $UD/enable* 2>/dev/null; echo '--- hook log'; cat /dev/shmem/cpmap.log 2>/dev/null | tail -60" | tee -a "$LOG" ;;
+           echo '--- tries'; cat $UD/boot_tries 2>/dev/null; ls $UD/enable* 2>/dev/null; echo '--- hook log'; cat $R0/dev/shmem/cpmap.log 2>/dev/null | tail -60" | tee -a "$LOG" ;;
     visit2-start) connect; r "ksh $UD/mapsvc.sh start ${2:-30}" | tee -a "$LOG" ;;
     visit2-stop) connect; r "ksh $UD/mapsvc.sh stop" | tee -a "$LOG" ;;
     visit2-logs)

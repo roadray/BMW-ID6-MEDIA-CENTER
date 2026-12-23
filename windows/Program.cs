@@ -59,8 +59,10 @@ class MainForm : Form {
     readonly TextBox log = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = Color.White, AccessibleName = "진행 내용" };
     readonly Label result = new Label { Dock = DockStyle.Fill, AutoSize = true, Padding = new Padding(12, 10, 12, 10), BackColor = Color.FromArgb(232, 238, 246) };
     readonly ProgressBar busy = new ProgressBar { Dock = DockStyle.Fill, Style = ProgressBarStyle.Blocks };
-    readonly ComboBox frame = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill, AccessibleName = "테두리 디자인" };
-    readonly ComboBox show = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill, AccessibleName = "HUD 표시 내용" };
+    readonly ComboBox frame = new ComboBox { Font = new Font("Malgun Gothic", 10F), DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill, AccessibleName = "테두리 디자인" };
+    readonly ComboBox show = new ComboBox { Font = new Font("Malgun Gothic", 10F), DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill, AccessibleName = "HUD 표시 내용" };
+    readonly CheckBox practice = new CheckBox { Text = "가상 테스트 (차 없이 연습)", AutoSize = true, Margin = new Padding(0, 0, 0, 8) };
+    VirtualCar car;                  // the practice window; not null = nothing goes to a real car
     readonly List<Button> buttons = new List<Button>();
     readonly Button install;
     Process running;
@@ -73,8 +75,8 @@ class MainForm : Form {
         Font = new Font("Malgun Gothic", 10F);
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(900, 720);
-        MinimumSize = new Size(760, 740);
+        ClientSize = new Size(900, 740);
+        MinimumSize = new Size(760, 770);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.White; ForeColor = Ink;
 
@@ -92,6 +94,8 @@ class MainForm : Form {
 
         var left = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, AutoSize = true, Margin = new Padding(0, 0, 16, 0) };
         left.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        practice.CheckedChanged += delegate { Practice(practice.Checked); };
+        left.Controls.Add(practice);
         left.Controls.Add(new Label { Text = "헤드유닛 비밀번호 (저장 안 함)", AutoSize = true, Margin = new Padding(0, 0, 0, 2) });
         left.Controls.Add(password);
         password.Margin = new Padding(0, 0, 0, 12);
@@ -164,15 +168,33 @@ class MainForm : Form {
         b.Click += click; buttons.Add(b);
         return b;
     }
-    void Show(string text) { result.Text = text; }
+    void Show(string text) { result.Text = (car != null ? "[가상] " : "") + text; }
+    void Practice(bool on) {
+        passed = untried = false; log.Clear();   // a check of the virtual car never unlocks the installation in a real one, and the other way round
+        if (on) {
+            car = new VirtualCar(Font, Icon, delegate { passed = false; Start("state", ""); }, delegate { passed = false; Start("reset", ""); });
+            var area = Screen.FromControl(this).WorkingArea;
+            if (area.Width >= Width + car.Width) { Left = Math.Min(Left, area.Right - Width - car.Width); Left = Math.Max(Left, area.Left); }
+            car.Location = new Point(Math.Min(Right, area.Right - car.Width), Math.Max(area.Top, Math.Min(Top, area.Bottom - car.Height)));
+            car.FormClosing += (s, e) => { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; if (running == null) practice.Checked = false; } };
+            car.Show(this);
+            result.BackColor = Color.FromArgb(255, 239, 204);
+            Start("state", "");
+        } else {
+            var old = car; car = null; old.Dispose();
+            result.BackColor = Color.FromArgb(232, 238, 246);
+            SetBusy(false); Show("가상 테스트를 끝냈습니다. 이제 버튼은 실제 차에 작동합니다.");
+        }
+    }
     void SetBusy(bool on) {
         foreach (var b in buttons) b.Enabled = !on;
         install.Enabled = !on && passed;
-        password.Enabled = frame.Enabled = show.Enabled = !on;
+        frame.Enabled = show.Enabled = practice.Enabled = !on; password.Enabled = !on && car == null;
+        if (car != null) car.SetBusy(on);
         busy.Style = on ? ProgressBarStyle.Marquee : ProgressBarStyle.Blocks;
     }
     bool HasPassword() {
-        if (password.TextLength > 0) return true;
+        if (car != null || password.TextLength > 0) return true;
         Show("헤드유닛 비밀번호를 먼저 입력하세요."); password.Focus();
         return false;
     }
@@ -182,16 +204,19 @@ class MainForm : Form {
 
     void Install() {
         if (!HasPassword()) return;
+        if (car != null) { if (Ask("가상 차량에 설치합니다. 실제 차에는 아무것도 하지 않습니다.\n\n지금 해 볼까요?", MessageBoxIcon.Question)) Start("install", ""); return; }
         string note = untried ? "주의: 이 차의 파일 조합은 실제 차에서 시험한 기록이 없습니다.\n\n" : "";
         if (Ask(note + "차에 설치하고 헤드유닛을 다시 시작합니다. 몇 분 걸립니다.\n\n주차했고, 시동이 켜져 있고, 기어가 P에 있나요?\n설치 중에는 케이블을 뽑거나 시동을 끄지 마세요.\n\n지금 설치할까요?", MessageBoxIcon.Warning))
             Start("install", "");
     }
     void Remove() {
         if (!HasPassword()) return;
+        if (car != null) { if (Ask("가상 차량을 원래대로 복구합니다. 실제 차에는 아무것도 하지 않습니다.\n\n지금 해 볼까요?", MessageBoxIcon.Question)) Start("remove", ""); return; }
         if (Ask("설치한 화살표, 지도, 설정을 모두 지우고 헤드유닛을 다시 시작합니다.\n끝나면 원래 상태인지 확인합니다. 몇 분 걸립니다.\n\n주차했고, 시동이 켜져 있고, 기어가 P에 있나요?\n끝날 때까지 케이블을 뽑거나 시동을 끄지 마세요.\n\n지금 복구할까요?", MessageBoxIcon.Warning)) Start("remove", "");
     }
     void Diagnose() {
         if (!HasPassword()) return;
+        if (car != null) { Start("diagnose", "가상 앱\n"); return; }   // never the name of a real app: this says nothing about it
         using (var ask = new AppNameDialog(Font)) if (ask.ShowDialog(this) == DialogResult.OK) Start("diagnose", ask.AppNameText + "\n");
     }
 
@@ -221,12 +246,12 @@ class MainForm : Form {
     void Start(string what, string input) {
         if (running != null) return;
         action = what; log.Clear(); SetBusy(true); Show("작업 중입니다...");
-        string secret = password.Text;
+        string secret = car != null ? "" : password.Text, script = car != null ? "./virtual.sh " + car.Arguments + " " : "./gui.sh ";
         ThreadPool.QueueUserWorkItem(delegate {
             try {
                 if (string.IsNullOrEmpty(distro)) distro = FindDistro();
                 if (distro == "") { BeginInvoke((Action)OfferWsl); return; }
-                var p = new Process { StartInfo = Wsl(distro + "-u root --cd \"" + Payload.Dir + "\" -- sh ./gui.sh " + what), EnableRaisingEvents = true };
+                var p = new Process { StartInfo = Wsl(distro + "-u root --cd \"" + Payload.Dir + "\" -- sh " + script + what), EnableRaisingEvents = true };
                 p.OutputDataReceived += (s, e) => Line(e.Data);
                 p.ErrorDataReceived += (s, e) => Line(e.Data);
                 p.Start(); running = p;
@@ -251,6 +276,7 @@ class MainForm : Form {
         line = Regex.Replace(line, "\x1b\\[[0-9;?]*[A-Za-z]", "").Replace("\0", "");
         try {
             BeginInvoke((Action)(() => {
+                if (line.StartsWith("VSTATE ")) { if (car != null) car.SetState(line); return; }
                 log.AppendText(line + "\r\n");
                 int at = line.IndexOf("결과: ", StringComparison.Ordinal);
                 if (at >= 0) Show(line.Substring(at + 4));
@@ -259,15 +285,15 @@ class MainForm : Form {
         } catch (InvalidOperationException) { }  // window already closed
     }
     void DiagnoseSteps() {
-        MessageBox.Show(this, "아이폰에서 다른 지도 앱을 종료하고, 시험할 앱으로 길 안내를 시작하세요.\n\n30초쯤 기다린 뒤 확인을 누르세요.", AppName);
-        bool seen = Ask("계기판이나 HUD에 그 앱의 지도가 보입니까?", MessageBoxIcon.Question);
+        if (car == null) MessageBox.Show(this, "아이폰에서 다른 지도 앱을 종료하고, 시험할 앱으로 길 안내를 시작하세요.\n\n30초쯤 기다린 뒤 확인을 누르세요.", AppName);
+        bool seen = Ask(car != null ? "가상 차량 창의 계기판이나 HUD에 지도가 보입니까?" : "계기판이나 HUD에 그 앱의 지도가 보입니까?", MessageBoxIcon.Question);
         Send("\n" + (seen ? "y" : "n") + "\n\n");
     }
     void Finished(int code) {
         running.Dispose(); running = null;
         if (action == "check") { passed = code == 0; untried = result.Text.Contains("실차 시험 기록이 없습니다"); }
         SetBusy(false);
-        if (result.Text == "작업 중입니다...") Show(code == 0 ? "끝났습니다." : "끝까지 되지 않았습니다. 아래 내용을 확인하세요.");
+        if (result.Text.EndsWith("작업 중입니다...")) Show(code == 0 ? "끝났습니다." : "끝까지 되지 않았습니다. 아래 내용을 확인하세요.");
         if (action == "check" && code == 1 && Ask("이 차의 버전은 아직 지원하지 않습니다.\n\n분석에 필요한 파일 2개를 이 노트북으로 복사할까요?\n차에는 쓰지 않습니다.", MessageBoxIcon.Question)) Start("fetch", "");
     }
     void OfferWsl() {
@@ -281,7 +307,7 @@ class MainForm : Form {
     }
     void OnClosing(object sender, FormClosingEventArgs e) {
         if (running == null) return;
-        if (action == "install" || action == "remove") {
+        if (car == null && (action == "install" || action == "remove")) {
             e.Cancel = true;
             MessageBox.Show(this, "차에 쓰는 중이라 지금은 닫을 수 없습니다. 끝날 때까지 기다려 주세요.", AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         } else try { running.Kill(); } catch (InvalidOperationException) { }
