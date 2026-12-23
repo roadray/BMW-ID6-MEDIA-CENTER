@@ -110,7 +110,7 @@ class VirtualCar : Form {
     }
     // the real pixels of src/ours/m_frame.hpp, drawn by build/make-frame-pictures.sh: both side bars (49 + 49 columns), one design below the other
     static readonly Image FrameBars = Image.FromStream(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("frames.png"));
-    static readonly string[] FrameOrder = { "m", "msport", "toro", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star" };
+    static readonly string[] FrameOrder = { "m", "msport", "toro", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star", "id7" };
     void Frames(Graphics g) {
         int n = Array.IndexOf(FrameOrder, Frame); if (n < 0) return;
         for (int side = 0; side < 2; side++)

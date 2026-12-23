@@ -2,7 +2,7 @@
 # Draws every design of src/ours/m_frame.hpp with the program's own code: windows/frames.png (side bars for the practice
 # mode), docs/images/frames-test.png (overview) and the picture inside docs/mockups/cluster-frames.html.
 cd "$(dirname "$0")/.."; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; set -e
-N="m msport toro id8 gold pearl neon aurora ambient ocean sakura star"
+N="m msport toro id8 gold pearl neon aurora ambient ocean sakura star id7"
 clang++ -std=gnu++11 -Wall -Werror -fsanitize=undefined -fsanitize-trap=undefined -DNBT_FRAME_TEST -DNBT_CLUSTER_VIDEO -DNBT_CLUSTER_PROFILE_G30 -DNBT_M_FRAME -Isrc/aad tests/m_frame_host.cpp -o "$T/h"
 for m in $N; do MAP_FRAME=$m "$T/h" "$T/$m.ppm" > /dev/null; done
 python3 -I - "$T" $N <<'PY'
@@ -16,9 +16,9 @@ row = lambda p, y: p[y * W * 3:(y + 1) * W * 3]
 bars = png([row(p, y)[:147] + row(p, y)[-147:] for p in pics for y in range(H)])
 open('windows/frames.png', 'wb').write(bars)
 out = []
-for k in range(0, 12, 6):
+for k in range(0, len(pics), 7):
     for y in range(H):
-        r = b''.join(row(p, y)[:60 * 3] + row(p, y)[-60 * 3:] + b'\x50' * 24 for p in pics[k:k + 6]); out.append(b''.join(r[i:i + 3] * 2 for i in range(0, len(r), 3)))
+        r = b''.join(row(p, y)[:60 * 3] + row(p, y)[-60 * 3:] + b'\x50' * 24 for p in pics[k:k + 7]).ljust(7 * 128 * 3, b'\x50'); out.append(b''.join(r[i:i + 3] * 2 for i in range(0, len(r), 3)))
         out.append(out[-1])
     out += [b'\x50' * len(out[0])] * 8
 open('docs/images/frames-test.png', 'wb').write(png(out))

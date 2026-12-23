@@ -36,7 +36,7 @@ case "$action" in
         esac ;;
     diagnose) DIAGNOSE_APPEND=1 sh diagnose.sh ;;
     frame)
-        case "${2:-}" in m|msport|toro|id8|gold|pearl|neon|aurora|ambient|ocean|sakura|star|off) ;; *) exit 1 ;; esac
+        case "${2:-}" in m|msport|toro|id8|gold|pearl|neon|aurora|ambient|ocean|sakura|star|id7|off) ;; *) exit 1 ;; esac
         o=$(sh maptool.sh "mframe-$2" 2>&1 < /dev/null)
         case "$o" in
             *"MFRAME_$2"*) echo "결과: 테두리를 바꿨습니다. 지도가 잠시 사라졌다가 다시 나올 수 있습니다." ;;

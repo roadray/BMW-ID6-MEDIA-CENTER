@@ -18,7 +18,7 @@ run '3\n0\n' ok 0;              chk "3: uninstall" "$ran" "REMOVE "
 run '9\n' ok 0;                 chk "wrong number, then end of input: nothing run" "$ran" ""
 printf 'echo DIAG >> ran\n' > "$T/diagnose.sh"; run '4\n0\n' ok 0; chk "4: map app check" "$ran" "DIAG "
 printf 'echo "$1" >> ran; echo "MFRAME_${1#mframe-}"\n' > "$T/maptool.sh"
-for c in 1:m 2:msport 3:toro 4:id8 5:gold 6:pearl 7:neon 8:aurora 9:ambient 10:ocean 11:sakura 12:star 0:off; do
+for c in 1:m 2:msport 3:toro 4:id8 5:gold 6:pearl 7:neon 8:aurora 9:ambient 10:ocean 11:sakura 12:star 13:id7 0:off; do
   run "5\\n${c%:*}\\n0\\n" ok 0; chk "5, ${c%:*}: ${c#*:}" "$ran$(grep -c '바꿨습니다' "$T/out")" "mframe-${c#*:} 1"
 done
 run '5\n\n0\n' ok 0; chk "5, nothing: unchanged" "$ran" ""

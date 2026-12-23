@@ -1,5 +1,5 @@
 // m_frame.hpp - optional frame in the two empty side bars of the cluster map (libmapplayer-m.so only).
-// Twelve designs in four concepts, chosen with MAP_FRAME=<name>: racing (m, msport, toro), luxury (id8, gold, pearl),
+// Thirteen designs in four concepts, chosen with MAP_FRAME=<name>: racing (m, msport, toro, id7), luxury (id8, gold, pearl),
 // light (neon, aurora, ambient), nature (ocean, sakura, star). Pure decoration: nothing in it shows a value of the car.
 // Drawn only in the PaddingX columns left and right of the picture: the map itself is never touched, and the HUD
 // picture, which is sampled from the map area alone, never shows them. Integers only (no float library on the unit).
@@ -10,10 +10,10 @@
 
 namespace m_frame {
 enum { Pad = 49, Rows = 313 };
-enum Style { M = 0, MSport, Toro, Id8, Gold, Pearl, Neon, Aurora, Ambient, Ocean, Sakura, Star, Styles };
+enum Style { M = 0, MSport, Toro, Id8, Gold, Pearl, Neon, Aurora, Ambient, Ocean, Sakura, Star, Id7, Styles };
 
 inline Style style_from(const char* name) {  // anything unknown: M
-    static const char* const names[Styles] = {"m", "msport", "toro", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star"};
+    static const char* const names[Styles] = {"m", "msport", "toro", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star", "id7"};
     for (int i = 0; name && i < Styles; ++i) if (!strcmp(name, names[i])) return Style(i);
     return M;
 }
@@ -118,6 +118,12 @@ inline const Design& design(Style style) {
     static const Node t2[] = {{84, 560, 1, 0x380600}, {150, 470, 24, 0xd83a08}, {216, 560, 54, 0xf4600c}, {276, 480, 66, 0xff8418}, {312, 500, 34, 0x701a04}};
     static const Node t3[] = {{150, 700, 1, 0x300400}, {212, 660, 16, 0xb01c08}, {264, 690, 30, 0xd83408}, {312, 660, 20, 0x501004}};
     static const Line toro[] = {NBT_LINE(t1, 12, 170), NBT_LINE(t2, 11, 130), NBT_LINE(t3, 9, 60)};
+    // ID7: a slim silver blade with pointed ends, a red edge behind it and a fine line before it. Even from top to
+    // bottom and without marks, so that it cannot be taken for a gauge.
+    static const Node e1[] = {{0, 40, 1, 0x1a1e24}, {78, 460, 30, 0x8c96a2}, {156, 600, 60, 0xe4eaf1}, {234, 460, 30, 0x8c96a2}, {312, 40, 1, 0x1a1e24}};
+    static const Node e2[] = {{8, 20, 1, 0x280406}, {78, 336, 13, 0xc41c18}, {156, 456, 26, 0xff382c}, {234, 336, 13, 0xc41c18}, {304, 20, 1, 0x280406}};
+    static const Node e3[] = {{10, 210, 1, 0x0c1218}, {78, 578, 6, 0x6f92b4}, {156, 712, 9, 0xb8d6f2}, {234, 578, 6, 0x6f92b4}, {302, 210, 1, 0x0c1218}};
+    static const Line blade[] = {NBT_LINE(e2, 9, 90), NBT_LINE(e1, 3, 150), NBT_LINE(e3, 3, 60)};
     // --- luxury
     // ID8: polished copper bow
     static const Node c1[] = {{0, 690, 2, 0x20140e}, {78, 390, 44, 0xa8714e}, {156, 250, 92, 0xe0a478}, {234, 390, 44, 0xa8714e}, {312, 690, 2, 0x20140e}};
@@ -171,7 +177,8 @@ inline const Design& design(Style style) {
         NBT_DESIGN(m, m, false), NBT_DESIGN(blue, red, true), NBT_DESIGN(toro, toro, true),
         NBT_DESIGN(copper, copper, true), NBT_DESIGN(gold, gold, true), NBT_DOTTED(string, pearls, true),
         NBT_DESIGN(neon, neon, true), NBT_DESIGN(aurora, aurora, true), NBT_DESIGN(ambient, ambient, true),
-        NBT_DESIGN(ocean, ocean, true), NBT_DOTTED(breeze, petals, true), NBT_DOTTED(milky, stars, true)};
+        NBT_DESIGN(ocean, ocean, true), NBT_DOTTED(breeze, petals, true), NBT_DOTTED(milky, stars, true),
+        NBT_DESIGN(blade, blade, true)};
     return all[style];
 }
 #undef NBT_DESIGN

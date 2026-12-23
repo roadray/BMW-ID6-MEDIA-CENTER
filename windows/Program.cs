@@ -52,11 +52,11 @@ static class Payload {
 class MainForm : Form {
     public const string AppName = "BMW ID6 MEDIA CENTER";
     static readonly string[] FrameNames = {
-        "레이싱 · M 리본", "레이싱 · M Sport 곡선", "레이싱 · Toro 불꽃",
+        "레이싱 · M 리본", "레이싱 · M Sport 곡선", "레이싱 · Toro 불꽃", "레이싱 · ID7 블레이드",
         "럭셔리 · ID8 구리빛", "럭셔리 · 골드 트위스트", "럭셔리 · 진주",
         "빛 · 네온", "빛 · 오로라", "빛 · 앰비언트 조명",
         "자연 · 바다 물결", "자연 · 벚꽃", "자연 · 별밤", "끄기" },
-        FrameIds = { "m", "msport", "toro", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star", "off" };
+        FrameIds = { "m", "msport", "toro", "id7", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star", "off" };
     static readonly string[] ShowNames = { "지도", "지도 + 회전 안내", "회전 안내 (순정식)", "길 안내: G30용", "길 안내: 원본" }, ShowIds = { "map", "both", "turns", "g30", "org" };
     static readonly Color Ink = Color.FromArgb(28, 32, 38), Accent = Color.FromArgb(22, 88, 168);
 
