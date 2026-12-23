@@ -5,16 +5,18 @@
 #   3. st1ng's CarPlay Advanced uninstalled with its own installer (restores what it backed up) - unless --keep-arrows
 #   4. restart of the head unit (Connectivity starts from the original again)
 #   5. our folder /fs/sda1/mapproject deleted (maptool.sh remove)
-# Usage: sh uninstall.sh [--host root@<ip>] [--keep-arrows]
+# Usage: sh uninstall.sh [--host root@<ip>] [--keep-arrows] [--yes]
 #   --keep-arrows  remove only the map; keep st1ng's CarPlay Advanced (arrows) with this repo's menu
 set -eu
 cd "$(dirname "$0")"
 HOST=${HU_HOST:-}
 KEEP=0
+YES=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --host) HOST=$2; shift ;;
         --keep-arrows) KEEP=1 ;;
+        --yes) YES=1 ;;   # already confirmed (the Windows program asks in its own window)
         -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
         *) echo "unknown option: $1"; exit 2 ;;
     esac
@@ -29,8 +31,10 @@ if [ -z "${HU_PASSWORD:-}" ]; then
 fi
 HU_HOST=$HOST
 export HU_PASSWORD HU_HOST
+if [ "$YES" = 0 ]; then
 printf 'This removes the CarPlay map%s from %s and restarts the head unit. Type YES: ' "$([ $KEEP = 1 ] || echo ' and the arrows (st1ng)')" "$HOST" > /dev/tty
 read -r ok < /dev/tty; [ "$ok" = YES ] || { echo "nothing changed"; exit 0; }
+fi
 
 echo "=== 1/5 st1ng's original menu and arrows back (if this repo's switch package replaced them)"
 sh maptool.sh switch-revert || true

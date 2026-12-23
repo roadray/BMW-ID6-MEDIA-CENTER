@@ -46,7 +46,21 @@ ZIP을 받은 뒤 `docs/mockups/cluster-frames.html`과 `docs/mockups/hud-map.ht
 - BMW ENET 케이블과 Windows 10/11 노트북
 - WSL(Ubuntu). 없으면 `install.cmd`가 설치를 안내합니다
 
-## 사용 순서
+## 설치 프로그램 (EXE)
+**[BMW-ID6-MEDIA-CENTER.exe 내려받기](https://github.com/roadray/BMW-ID6-MEDIA-CENTER/raw/main/dist/BMW-ID6-MEDIA-CENTER.exe)** (Windows 10/11)
+
+![설치 프로그램 화면. 가짜 헤드유닛으로 시험한 모습](docs/mockups/installer.png)
+
+1. 집에서 인터넷에 연결하고 **노트북 준비**를 누릅니다. WSL(Ubuntu)이 없으면 설치를 안내합니다.
+2. 차에서 비밀번호를 입력하고 **차량 버전 검사**를 누릅니다. 차에는 쓰지 않습니다.
+3. 검사를 통과한 차에서만 **설치** 버튼이 켜집니다.
+4. 설치한 뒤 **지도 앱 진단**과 **테두리**를 쓸 수 있습니다. **제거하고 원래대로**를 누르면 되돌립니다.
+
+- 코드 서명이 없는 개인 프로그램이라 Windows가 "알 수 없는 게시자" 경고를 띄울 수 있습니다.
+- 비밀번호는 저장하지 않습니다. 로그와 백업은 `%LOCALAPPDATA%\BMW-ID6-MEDIA-CENTER`에 보관합니다.
+- 직접 만들려면 PowerShell에서 `build\build-exe.ps1`을 실행합니다. Windows에 있는 컴파일러만 씁니다.
+
+## 사용 순서 (EXE 없이)
 **`start.cmd`를 더블클릭**하면 한글 메뉴가 나옵니다.
 
 1. **검사만 하기**: 차의 버전을 읽어 설치할 수 있는지 알려 주고 `logs/check-result.txt`에 저장합니다. 차에는 쓰지 않습니다.

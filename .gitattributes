@@ -4,3 +4,6 @@
 *.zip binary
 *.png binary
 *.h264 binary
+*.exe binary
+*.ico binary
+*.ps1 text eol=crlf

@@ -2,7 +2,7 @@
 # diagnose.sh - 지도 앱 진단: 앱마다 아이폰이 계기판/HUD용 지도를 보내는지 차의 기록(cpmap.log)으로 확인한다. 차에는 쓰지 않는다.
 # start.sh 의 4번에서 실행한다 (HU_HOST / HU_PASSWORD 필요). 지도 기능이 설치되어 있어야 한다.
 cd "$(dirname "$0")" || exit 1
-get() { sh maptool.sh map-log 2>&1; }
+get() { sh maptool.sh map-log 2>&1 < /dev/null; }
 events() { printf '%s\n' "$1" | grep '^cpmap: '; }
 last() { printf '%s\n' "$1" | grep -E "$2" | tail -1; }
 
@@ -13,7 +13,7 @@ case "$all" in
     *NO_MAP_LOG*) echo "결과: 지도 기능의 기록이 없습니다. 먼저 2번으로 설치하고 CarPlay를 연결한 뒤 다시 하세요."; exit 1 ;;
 esac
 mkdir -p logs; out=logs/map-apps.txt
-echo "지도 앱 진단 ($(cat VERSION))" > "$out"
+[ -n "${DIAGNOSE_APPEND:-}" ] && [ -f "$out" ] || echo "지도 앱 진단 ($(cat VERSION))" > "$out"
 while :; do
     echo
     printf '시험할 앱 이름 (예: 티맵). 끝내려면 그냥 Enter: '
