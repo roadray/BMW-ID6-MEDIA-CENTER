@@ -1,0 +1,68 @@
+#!/bin/sh
+# start.sh - 한글 시작 메뉴: 검사(check.sh), 검사 후 설치(install.sh), 제거(uninstall.sh). 비밀번호는 한 번만 묻고 저장하지 않는다.
+cd "$(dirname "$0")" || exit 1
+
+connect_info() {  # 헤드유닛 주소와 비밀번호를 준비한다
+    [ -n "${START_TEST:-}" ] && return 0   # 자체 시험용
+    . tools/prereqs.sh
+    if [ -z "${HU_HOST:-}" ]; then
+        echo "헤드유닛을 찾는 중입니다..."
+        HU_HOST=$(sh tools/find_host.sh 2>/dev/null) || HU_HOST=
+    fi
+    if [ -z "$HU_HOST" ]; then
+        echo "헤드유닛을 찾지 못했습니다. 시동, ENET 케이블, iDrive 화면을 확인하세요."
+        echo "SSH가 닫혀 있어도 이렇게 나옵니다. 집에서 미리 실행했다면 정상입니다."
+        return 1
+    fi
+    if [ -z "${HU_PASSWORD:-}" ]; then
+        printf '헤드유닛 root 비밀번호 (화면에 보이지 않으며 저장하지 않습니다): ' > /dev/tty
+        stty -echo < /dev/tty; IFS= read -r HU_PASSWORD < /dev/tty; stty echo < /dev/tty; echo > /dev/tty
+    fi
+    export HU_HOST HU_PASSWORD
+}
+
+do_check() {
+    connect_info || return 2
+    sh check.sh; rc=$?
+    [ $rc = 2 ] && HU_PASSWORD=   # 틀린 비밀번호일 수 있으니 다음에 다시 묻는다
+    return $rc
+}
+
+do_install() {
+    do_check || { echo; echo "설치하지 않았습니다. 차는 그대로입니다."; return 1; }
+    echo
+    if grep -q '실차 시험 기록이 없습니다' logs/check-result.txt; then
+        echo "주의: 이 파일 조합은 실제 차에서 시험한 기록이 없습니다."
+    fi
+    echo "설치하면 헤드유닛이 다시 시작됩니다. 주차하고 시동을 켠 뒤 기어를 P에 두세요."
+    printf '설치하려면 YES 를 입력하세요. 그 밖의 입력은 취소합니다: '
+    read -r a; [ "$a" = YES ] || { echo "취소했습니다. 차는 그대로입니다."; return 1; }
+    echo "설치 중에는 케이블을 뽑거나 시동을 끄지 마세요."
+    if sh install.sh; then echo; echo "설치 과정이 끝났습니다. iDrive의 CarPlay Advanced Settings에서 켜고 끌 수 있습니다."
+    else echo; echo "설치가 끝까지 되지 않았습니다. 위 화면을 찍어 두고, 되돌리려면 3번을 실행하세요."; return 1; fi
+}
+
+do_remove() {
+    connect_info || return 1
+    echo "설치한 내용을 제거하고 헤드유닛을 다시 시작합니다. 다음 질문에 YES 를 입력하면 진행합니다."
+    sh uninstall.sh || { echo "제거가 끝까지 되지 않았습니다. 위 화면을 찍어 두세요."; return 1; }
+}
+
+while :; do
+    echo
+    echo "==== BMW ID6 MEDIA CENTER $(cat VERSION) ===="
+    echo "  1. 검사만 하기 (차에는 쓰지 않음)"
+    echo "  2. 검사한 뒤 설치하기"
+    echo "  3. 제거하고 원래대로 되돌리기"
+    echo "  0. 끝내기"
+    printf '번호를 입력하세요: '
+    read -r n || exit 0
+    echo
+    case "$n" in
+        1) do_check ;;
+        2) do_install ;;
+        3) do_remove ;;
+        0) exit 0 ;;
+        *) echo "0, 1, 2, 3 가운데 하나를 입력하세요." ;;
+    esac
+done
