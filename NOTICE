@@ -20,9 +20,24 @@ tests that need files from a car fetch them with "sh maptool.sh collect" into ca
 This repository (roadray/BMW-ID6-MEDIA-CENTER) is a modified copy of https://github.com/Klepic95/id6-g-series-hud-arrow-and-maps
 (commit 3605727). Changes: install.sh checks the head unit before writing anything; maptool.sh accepts other complete Connectivity
 builds when libconn_carplay.so is the analysed one; new start.cmd, start.sh, diagnose.sh, check.cmd, check.sh, build/selftest_builds.sh, build/selftest_start.sh, Korean README.md;
-optional map frames in thirteen designs (src/ours/m_frame.hpp, hardware_pixels.hpp, build/build.sh, car/mapsvc.sh, build/out/libmapplayer-m.so, its tests).
+optional map frames in fourteen designs (src/ours/m_frame.hpp, src/ours/live.hpp, hardware_pixels.hpp, player.cpp, src/ours/entry.cpp, build/build.sh, car/mapsvc.sh, build/out/libmapplayer-m.so, its tests).
 Windows program (windows/, gui.sh, build/build-exe.ps1, build/selftest_gui.sh, dist/), restore check (build/selftest_restore.sh), practice run without a car (virtual.sh, build/selftest_virtual.sh): it contains the files of this repository.
 
 * hudnav/ - route guidance for G-series clusters from the Korean 6WB build of nbtevo-carplay-advanced v2.3
   (https://github.com/roadray/bmw-evo-id6-carplay-advanced-6wb), PolyForm Noncommercial 1.0.0 (hudnav/LICENSE),
   Required Notice: Copyright 2026 nbtevo-carplay-advanced contributors. Changed here: rgkombi.cpp (map hand-over).
+
+* src/ours/live.hpp - reading engine speed and road speed follows iDriveDeck (https://github.com/inotbarnacle/iDriveDeck,
+  source/native/src/common/diag_link.c and docs/SIGNALS.md):
+
+  MIT License. Copyright (c) 2026 ID6 Apps contributors
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
+  files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy,
+  modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+  Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice
+  shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY
+  OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+  PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
+  THE USE OR OTHER DEALINGS IN THE SOFTWARE.

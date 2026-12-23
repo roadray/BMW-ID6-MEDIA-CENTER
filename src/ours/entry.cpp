@@ -11,6 +11,9 @@
 //   cleanup  NBT-AAD's --cleanup-renderer for a dead player PID (MAP_ARG).
 // The player code is NBT-AAD's (src/aad, unchanged); this file only starts it.
 #include "qnx65.h"
+#ifdef NBT_M_FRAME
+#include "live.hpp"
+#endif
 
 int aad_player_main(int argc, char **argv);  // NBT-AAD player.cpp main(), renamed at compile time (C++ linkage)
 namespace aa_cluster {
@@ -152,6 +155,24 @@ static int sender() {
   return ok ? 0 : 1;
 }
 
+#ifdef NBT_M_FRAME
+// live: read-only. Can the engine speed and road speed of the moving ID7 frame be read in this car? Up to 9 s.
+static int live_check() {
+  signal(SIGPIPE, SIG_IGN);
+  if (!live::start()) { say("LIVE_CHECK", "failed", "thread"); return 1; }
+  int rpm = -1, kph = -1;
+  for (int i = 0; i < 90 && (rpm < 0 || kph < 0); ++i) {
+    usleep(100000);
+    rpm = live::shared().rpm.get(live::now_ms());
+    kph = live::shared().kph.get(live::now_ms());
+  }
+  if (rpm >= 0 && kph >= 0) printf("LIVE_CHECK ok rpm=%d kph=%d\n", rpm, kph);
+  else printf("LIVE_CHECK %s\n", live::shared().state == live::NoGateway ? "no-gateway" : "no-answer");
+  fflush(0);
+  return rpm >= 0 && kph >= 0 ? 0 : 1;
+}
+#endif
+
 __attribute__((constructor)) static void map_entry() {
   const char *mode = getenv("MAP_MODE");
   int rc = 2;
@@ -171,6 +192,10 @@ __attribute__((constructor)) static void map_entry() {
     static char a0[] = "mapplayer", a1[] = "--service";
     char *argv[] = {a0, a1, 0};
     rc = aad_player_main(2, argv);
+#ifdef NBT_M_FRAME
+  } else if (!strcmp(mode, "live")) {
+    rc = live_check();
+#endif
   } else if (!strcmp(mode, "send")) {
     rc = sender();
   } else if (!strcmp(mode, "cleanup")) {

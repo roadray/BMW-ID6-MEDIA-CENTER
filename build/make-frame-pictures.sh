@@ -2,7 +2,7 @@
 # Draws every design of src/ours/m_frame.hpp with the program's own code: windows/frames.png (side bars for the practice
 # mode), docs/images/frames-test.png (overview) and the picture inside docs/mockups/cluster-frames.html.
 cd "$(dirname "$0")/.."; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; set -e
-N="m msport toro id8 gold pearl neon aurora ambient ocean sakura star id7"
+N="m msport toro id8 gold pearl neon aurora ambient ocean sakura star id7 id7live"
 clang++ -std=gnu++11 -Wall -Werror -fsanitize=undefined -fsanitize-trap=undefined -DNBT_FRAME_TEST -DNBT_CLUSTER_VIDEO -DNBT_CLUSTER_PROFILE_G30 -DNBT_M_FRAME -Isrc/aad tests/m_frame_host.cpp -o "$T/h"
 for m in $N; do MAP_FRAME=$m "$T/h" "$T/$m.ppm" > /dev/null; done
 python3 -I - "$T" $N <<'PY'

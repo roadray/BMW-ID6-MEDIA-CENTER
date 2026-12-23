@@ -1,6 +1,7 @@
 // m_frame.hpp - optional frame in the two empty side bars of the cluster map (libmapplayer-m.so only).
-// Thirteen designs in four concepts, chosen with MAP_FRAME=<name>: racing (m, msport, toro, id7), luxury (id8, gold, pearl),
-// light (neon, aurora, ambient), nature (ocean, sakura, star). Pure decoration: nothing in it shows a value of the car.
+// Fourteen designs in four concepts, chosen with MAP_FRAME=<name>: racing (m, msport, toro, id7, id7live), luxury (id8, gold, pearl),
+// light (neon, aurora, ambient), nature (ocean, sakura, star). Pure decoration, except id7live: its left blade follows the
+// road speed and its right blade the engine speed (live.hpp), without figures; without fresh values both stay dark.
 // Drawn only in the PaddingX columns left and right of the picture: the map itself is never touched, and the HUD
 // picture, which is sampled from the map area alone, never shows them. Integers only (no float library on the unit).
 #pragma once
@@ -10,10 +11,10 @@
 
 namespace m_frame {
 enum { Pad = 49, Rows = 313 };
-enum Style { M = 0, MSport, Toro, Id8, Gold, Pearl, Neon, Aurora, Ambient, Ocean, Sakura, Star, Id7, Styles };
+enum Style { M = 0, MSport, Toro, Id8, Gold, Pearl, Neon, Aurora, Ambient, Ocean, Sakura, Star, Id7, Id7Live, Styles };
 
 inline Style style_from(const char* name) {  // anything unknown: M
-    static const char* const names[Styles] = {"m", "msport", "toro", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star", "id7"};
+    static const char* const names[Styles] = {"m", "msport", "toro", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star", "id7", "id7live"};
     for (int i = 0; name && i < Styles; ++i) if (!strcmp(name, names[i])) return Style(i);
     return M;
 }
@@ -178,19 +179,17 @@ inline const Design& design(Style style) {
         NBT_DESIGN(copper, copper, true), NBT_DESIGN(gold, gold, true), NBT_DOTTED(string, pearls, true),
         NBT_DESIGN(neon, neon, true), NBT_DESIGN(aurora, aurora, true), NBT_DESIGN(ambient, ambient, true),
         NBT_DESIGN(ocean, ocean, true), NBT_DOTTED(breeze, petals, true), NBT_DOTTED(milky, stars, true),
-        NBT_DESIGN(blade, blade, true)};
+        NBT_DESIGN(blade, blade, true), NBT_DESIGN(blade, blade, true)};
     return all[style];
 }
 #undef NBT_DESIGN
 #undef NBT_DOTTED
 #undef NBT_LINE
 
-// Both bars of the chosen design, drawn once: the frame never moves, so each picture only copies them.
-inline const uint8_t* bars() {
-    static uint8_t pixels[Rows * 2 * Pad * 4];  // zero at start; only the capture thread comes here
-    static bool drawn = false;
-    if (!drawn) {
-        const Design& d = design(style_from(getenv("MAP_FRAME")));
+inline bool is_live() { return style_from(getenv("MAP_FRAME")) == Id7Live; }
+
+// Both bars of a design into pixels that are zero.
+inline void render(uint8_t* pixels, const Design& d) {
         for (int y = 0; y < Rows; ++y) {
             uint8_t* const left = pixels + y * 2 * Pad * 4;
             uint8_t* const right = left + Pad * 4;
@@ -201,7 +200,17 @@ inline const uint8_t* bars() {
             for (int i = 0; i < d.count; ++i)
                 for (int side = 0; side < 2; ++side) dot_row(side ? right : left, side && d.mirror, y, d.dots[i]);
         }
-        for (int i = 3; i < int(sizeof(pixels)); i += 4) pixels[i] = 255;
+        for (int i = 3; i < Rows * 2 * Pad * 4; i += 4) pixels[i] = 255;
+}
+inline void darken(uint8_t* pixels) { for (int i = 0; i < Rows * 2 * Pad * 4; ++i) if (i % 4 != 3) pixels[i] = uint8_t(pixels[i] * 72 / 256); }
+
+// The bars of the chosen design, drawn once; each picture only copies them. id7live starts dark, paint_live() lights it.
+inline const uint8_t* bars() {
+    static uint8_t pixels[Rows * 2 * Pad * 4];  // zero at start; only the capture thread comes here
+    static bool drawn = false;
+    if (!drawn) {
+        render(pixels, design(style_from(getenv("MAP_FRAME"))));
+        if (is_live()) darken(pixels);
         drawn = true;
     }
     return pixels;
@@ -213,5 +222,27 @@ inline void draw_row(uint8_t* row, unsigned width, unsigned pad, unsigned y, uns
     const uint8_t* const both = bars() + y * 2 * Pad * 4;
     memcpy(row, both, Pad * 4);
     memcpy(row + (width - Pad) * 4, both + Pad * 4, Pad * 4);
+}
+
+// id7live: lights each blade from the bottom up to its level (0..256; -1: dark) in a finished picture. One thread only.
+inline void paint_live(uint8_t* picture, unsigned width, unsigned height, int left, int right) {
+    static uint8_t lit[Rows * 2 * Pad * 4], dark[sizeof(lit)];
+    static bool drawn = false;
+    if (height != Rows || width < 2 * Pad) return;
+    if (!drawn) {
+        render(lit, design(Id7Live));
+        memcpy(dark, lit, sizeof(lit)); darken(dark);
+        drawn = true;
+    }
+    for (int side = 0; side < 2; ++side) {
+        const int level = side ? right : left, edge = Rows - 1 - level * (Rows - 1) / 256;  // the lit part starts at this row
+        for (int y = 0; y < Rows; ++y) {
+            const bool on = level > 0 && y >= edge;
+            uint8_t* const to = picture + (y * int(width) + (side ? int(width) - Pad : 0)) * 4;
+            memcpy(to, (on ? lit : dark) + (y * 2 + side) * Pad * 4, Pad * 4);
+            if (on && y < edge + 3)  // a bright tip, so that the level is seen at a glance
+                for (int i = 0; i < Pad * 4; ++i) if (i % 4 != 3) to[i] = byte(to[i] + (255 - to[i]) * to[i] / 255);
+        }
+    }
 }
 }  // namespace m_frame

@@ -2,7 +2,7 @@
 # Self-test of the optional M frame: the drawing (host build) and mapsvc.sh's choice of player (stand-in player, no car).
 cd "$(dirname "$0")/.."; T=$(mktemp -d); trap 'ksh $T/mapsvc.sh stop >/dev/null 2>&1; rm -rf "$T"' EXIT
 pass=0 fail=0
-designs="m msport toro id8 gold pearl neon aurora ambient ocean sakura star id7"
+designs="m msport toro id8 gold pearl neon aurora ambient ocean sakura star id7 id7live"
 chk() { if [ "$2" = "$3" ]; then echo "  ok   $1"; pass=$((pass+1)); else echo "  FAIL $1 (got '$2', want '$3')"; fail=$((fail+1)); fi; }
 if command -v clang++ >/dev/null; then
   for m in plain NBT_M_FRAME; do
@@ -14,7 +14,7 @@ if command -v clang++ >/dev/null; then
   done
   chk "original player draws nothing beside the map" "$(grep -c 'side pixels drawn 0,' "$T/plain.txt")" 1
   chk "each design draws beside the map" "$(for m in $designs; do cat "$T/$m.txt"; done | grep -c 'side pixels drawn 0,')" 0
-  chk "the thirteen designs differ" "$(for m in $designs; do sha256sum < "${PPM:-$T/pic}-$m.ppm"; done | sort -u | wc -l)" 13
+  chk "the fourteen designs differ" "$(for m in $designs; do sha256sum < "${PPM:-$T/pic}-$m.ppm"; done | sort -u | wc -l)" 14
 else echo "  skipped the drawing (no clang++)"; fi
 # mapsvc.sh with stand-ins: ifconfig, and a player that writes down which library it got
 mkdir "$T/bin" "$T/d"; printf '#!/bin/sh\necho "inet 160.48.199.119 "\n' > "$T/bin/ifconfig"; chmod +x "$T/bin/ifconfig"; export PATH=$T/bin:$PATH

@@ -31,10 +31,10 @@ llvm-readelf -A $OUT/libmapplayer.so | grep -E 'Tag_CPU_name|Tag_ABI_FP|Tag_DIV'
 
 # ---- libmapplayer-m.so: the same player with the optional M stripes beside the cluster map (src/ours/m_frame.hpp) ----------
 mkdir -p $OUT/obj-m
-for f in $V/player.cpp $V/hardware_decoder.cpp; do
+for f in $V/player.cpp $V/hardware_decoder.cpp src/ours/entry.cpp; do
     clang "${CXF[@]}" -DNBT_M_FRAME $([ $f = $V/player.cpp ] && echo -Dmain=aad_player_main) -c $f -o $OUT/obj-m/$(basename $f .cpp).o
 done
-"${LD[@]}" -soname libmapplayer.so -o $OUT/libmapplayer-m.so $OUT/obj-m/*.o $OUT/obj/entry.o $OUT/obj/rt.o -L$OUT/stubs -l:libscreen.so.1 -l:libsocket.so.3 -l:libc.so.3 --version-script build/local.map
+"${LD[@]}" -soname libmapplayer.so -o $OUT/libmapplayer-m.so $OUT/obj-m/*.o $OUT/obj/rt.o -L$OUT/stubs -l:libscreen.so.1 -l:libsocket.so.3 -l:libc.so.3 --version-script build/local.map
 llvm-strip --strip-all $OUT/libmapplayer-m.so
 echo "== libmapplayer-m.so $(stat -c%s $OUT/libmapplayer-m.so) bytes"
 

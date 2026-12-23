@@ -13,6 +13,10 @@
 #include "../video_settings.hpp"
 #include "supervisor.hpp"
 #endif
+#ifdef NBT_M_FRAME  // added for this repository: the moving ID7 frame (src/ours/live.hpp)
+#include "../../../ours/m_frame.hpp"
+#include "../../../ours/live.hpp"
+#endif
 
 using namespace aa_cluster;
 
@@ -24,12 +28,21 @@ struct Player {
     HardwareDecoder decoder;
     bool active, marked, cancelled, presenting, have_picture;
     unsigned number, epoch, last_present;
+#ifdef NBT_M_FRAME
+    live::Bars bars;
+    bool moving;
+#endif
     uint8_t pixels[nbt::cluster::VideoProfile::ContentWidth *
                    nbt::cluster::VideoProfile::ContentHeight * 4];
 
     Player()
         : output{}, control{-1, -1, -1, 0, 1, 0, 0}, active(false), marked(false), cancelled(false),
-          presenting(false), have_picture(false), number(0), epoch(0), last_present(0) {}
+          presenting(false), have_picture(false), number(0), epoch(0), last_present(0) {
+#ifdef NBT_M_FRAME
+        bars.left = bars.right = -1; bars.drawn = 0;
+        moving = m_frame::is_live();
+#endif
+    }
 
     void clear_marker(bool cleaned) {
 #ifndef NBT_CLUSTER_HOST_TEST
@@ -57,6 +70,9 @@ struct Player {
         const unsigned profile = hud ? Profile::MetadataHudMap : Profile::MetadataMap;
         const bool switched = !output.posts || output.metadata_profile != profile;
         output.metadata_profile = profile;
+#ifdef NBT_M_FRAME
+        if (moving) m_frame::paint_live(pixels, Profile::ContentWidth, Profile::ContentHeight, bars.left, bars.right);
+#endif
         const unsigned began = millis();
         if (!output.present(pixels, (0x5678u + number) & 65535, false)) {
             const int error = *__get_errno_ptr();
@@ -91,7 +107,20 @@ struct Player {
         // If a fresh hardware picture arrives with a selection, post it only once.
         const int decoded = decoder.poll_picture(pixels);
         if (decoded < 0) return false;
+#ifdef NBT_M_FRAME
+        const bool changed = moving && bars.due(millis());
+#endif
         if (decoded) return decoded_picture(0);
+#ifdef NBT_M_FRAME
+        // The iPhone sends no picture while the map stands still: show the last one again with the new levels.
+        // last_present keeps its value, so that this never delays a new map picture.
+        if (changed && presenting && have_picture && control.cluster_selected()) {
+            const unsigned before = last_present;
+            const bool ok = present_picture();
+            last_present = before;
+            return ok;
+        }
+#endif
         return !presenting || previous == control.selected_sink || present_picture();
     }
 
@@ -283,6 +312,9 @@ extern "C" int demo_main() {
     if (client < 0) {
         goto done;
     }
+#ifdef NBT_M_FRAME
+    if (player->moving && !live::start()) printf("ID7LIVE reader not started\n");
+#endif
     {
         uint8_t hello[8];
         aa_cluster::put32(hello, 0x41435031);

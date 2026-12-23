@@ -14,6 +14,8 @@ class VirtualCar : Form {
     readonly Canvas view = new Canvas { Dock = DockStyle.Fill, BackColor = Color.Black, Margin = new Padding(0, 10, 0, 8), AccessibleName = "가상 계기판과 HUD" };
     readonly Label note = new Label { AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0) };
     Dictionary<string, string> state = new Dictionary<string, string>();
+    readonly Timer drive = new Timer { Interval = 100 };  // a pretended drive for the moving ID7 frame
+    float kph = 60, rpm = 1650; int ticks;
     class Canvas : Panel { public Canvas() { DoubleBuffered = true; ResizeRedraw = true; } }
 
     public string Arguments { get { return CarIds[car.SelectedIndex] + " " + PhoneIds[phone.SelectedIndex]; } }
@@ -41,6 +43,10 @@ class VirtualCar : Form {
         phone.SelectedIndexChanged += delegate { Redraw(); };
         hud.SelectedIndexChanged += delegate { Redraw(); };
         renew.Click += delegate { reset(); };
+        drive.Tick += delegate {
+            ticks++; kph = 65 + 60 * (float)Math.Sin(ticks / 45.0); rpm = 1300 + kph % 32 / 32 * 2600; view.Invalidate();
+        };
+        FormClosed += delegate { drive.Dispose(); };
         view.Paint += (s, e) => Draw(e.Graphics);
         Redraw();
     }
@@ -62,6 +68,8 @@ class VirtualCar : Form {
         else if (ShowsMap) t = (HudOn ? "지도가 HUD에 나옵니다. HUD 내비게이션 표시를 끄면 계기판으로 옮겨집니다." : "지도가 계기판에 나옵니다. 테두리는 계기판에서만 보입니다.");
         else t = (On("map") ? "아이폰이 지도를 보내지 않아 회전 안내가 대신 나옵니다." : "회전 안내 (순정식): 화살표, 차선, 거리, 길 이름이 나옵니다.");
         note.Text = t + "\n그림은 예시입니다. 실제 차의 위치, 크기, 색은 다를 수 있고, 실제 앱이 지도를 보내는지는 알 수 없습니다.";
+        drive.Enabled = ShowsMap && !HudOn && Frame == "id7live";
+        if (!drive.Enabled) { kph = 60; rpm = 1650; ticks = 0; }
         view.Invalidate();
     }
 
@@ -72,14 +80,14 @@ class VirtualCar : Form {
         g.TranslateTransform((view.ClientSize.Width - 1200 * k) / 2, (view.ClientSize.Height - 800 * k) / 2); g.ScaleTransform(k, k);
         g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
         Word(g, "계기판", 20, 14, 24, Soft, false);
-        Dial(g, 205, 235, "60", "km/h", 0.22f); Dial(g, 995, 235, "D", "x1000 rpm", 0.25f);
+        Dial(g, 205, 235, ((int)kph).ToString(), "km/h", kph / 260); Dial(g, 995, 235, "D", "x1000 rpm", rpm / 7000);
         if (ShowsMap && !HudOn) { Map(g, new RectangleF(437, 125, 326, 196)); Frames(g); if (On("turns")) Turn(g, 600, 78, 0.55f); }
         else if (Guides && !ShowsMap) Guidance(g, 600, 225, 1f);
         else Word(g, "14:20    21.5 °C", 600, 225, 26, Soft, true);
         using (var sky = new LinearGradientBrush(new Rectangle(0, 460, 1200, 340), Color.FromArgb(52, 66, 84), Color.FromArgb(28, 31, 36), 90f)) g.FillRectangle(sky, 0, 460, 1200, 340);
         using (var road = new SolidBrush(Color.FromArgb(40, 43, 48))) g.FillPolygon(road, new[] { new PointF(540, 560), new PointF(660, 560), new PointF(1000, 800), new PointF(200, 800) });
         Word(g, "HUD (앞 유리)", 20, 474, 24, Color.FromArgb(200, 208, 218), false);
-        Word(g, "60", 420, 640, 76, Color.White, true); Word(g, "km/h", 420, 700, 24, Color.White, true);
+        Word(g, ((int)kph).ToString(), 420, 640, 76, Color.White, true); Word(g, "km/h", 420, 700, 24, Color.White, true);
         if (!HudOn) return;
         if (ShowsMap) { Map(g, new RectangleF(540, 560, 267, 160)); if (On("turns")) Turn(g, 673, 530, 0.55f); }
         else if (Guides) Guidance(g, 690, 640, 0.9f);
@@ -110,11 +118,17 @@ class VirtualCar : Form {
     }
     // the real pixels of src/ours/m_frame.hpp, drawn by build/make-frame-pictures.sh: both side bars (49 + 49 columns), one design below the other
     static readonly Image FrameBars = Image.FromStream(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("frames.png"));
-    static readonly string[] FrameOrder = { "m", "msport", "toro", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star", "id7" };
+    static readonly string[] FrameOrder = { "m", "msport", "toro", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star", "id7", "id7live" };
     void Frames(Graphics g) {
         int n = Array.IndexOf(FrameOrder, Frame); if (n < 0) return;
         for (int side = 0; side < 2; side++)
             g.DrawImage(FrameBars, new RectangleF(side == 0 ? 406 : 763, 125, 31, 196), new RectangleF(side * 49, n * 313, 49, 313), GraphicsUnit.Pixel);
+        if (Frame != "id7live") return;
+        int lit = Array.IndexOf(FrameOrder, "id7");  // the lit part of each blade, from the bottom up, as in m_frame::paint_live
+        for (int side = 0; side < 2; side++) {
+            float part = Math.Min(1, side == 0 ? kph / 250 : rpm / 7000);
+            g.DrawImage(FrameBars, new RectangleF(side == 0 ? 406 : 763, 125 + 196 * (1 - part), 31, 196 * part), new RectangleF(side * 49, lit * 313 + 313 * (1 - part), 49, 313 * part), GraphicsUnit.Pixel);
+        }
     }
     static void Arrow(Graphics g, float x, float y, float k) {
         using (var p = new Pen(Color.White, 16 * k) { LineJoin = LineJoin.Miter }) g.DrawLines(p, new[] { new PointF(x - 26 * k, y + 50 * k), new PointF(x - 26 * k, y - 14 * k), new PointF(x + 18 * k, y - 14 * k) });

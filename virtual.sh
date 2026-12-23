@@ -22,6 +22,7 @@ make_work() {
     cp ./*.sh VERSION "$W/" && cp -r tools car st1ng-switch "$W/" && cp -r build/out "$W/build/" \
         && cp hudnav/librghook-g30.so "$W/hudnav/" && cp -r st1ng/plugin "$W/st1ng/" || return 1
     for f in mapsvc.sh maptest-unit.sh boot.sh; do sed -i "s|^D=/fs/sda1/mapproject|D=$UD|" "$W/car/$f"; done
+    sed -i 's/^  live) .*/  live) echo "LIVE_CHECK ok rpm=780 kph=0 (virtual)" ;;/' "$W/car/mapsvc.sh"  # no engine here
     for f in ssh scp sftp ssh-keyscan; do printf '#!/bin/sh\necho x >> "%s/ssh-called"\nexit 1\n' "$V" > "$W/shim/$f"; done
     chmod 755 "$W"/shim/*
     cat > "$W/st1ng/carplay-advanced.sh" <<'STAND_IN'
