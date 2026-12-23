@@ -377,7 +377,7 @@ case "$ACTION" in
         if [ "$FW_CONN" = "$CONN_SHA" ]; then say "  Connectivity: the tested build"
         else say "  Connectivity $FW_CONN: another build, complete program: accepted, not tried in a car yet"; fi ;;
     fetch-check) fw_fetch ;;
-    mframe-on|mframe-off)  # M stripes beside the cluster map (never on the HUD); off by default
+    mframe-m|mframe-id8|mframe-toro|mframe-off)  # frame beside the cluster map (never on the HUD); off by default
         connect
         r "ksh $UD/mapsvc.sh mframe ${1#mframe-}" | tee -a "$LOG" ;;
     map-log)  # read-only: only the hook's lines about the cluster map (no destinations, no street names)

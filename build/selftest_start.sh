@@ -18,8 +18,9 @@ run '3\n0\n' ok 0;              chk "3: uninstall" "$ran" "REMOVE "
 run '9\n' ok 0;                 chk "wrong number, then end of input: nothing run" "$ran" ""
 printf 'echo DIAG >> ran\n' > "$T/diagnose.sh"; run '4\n0\n' ok 0; chk "4: map app check" "$ran" "DIAG "
 printf 'echo "$1" >> ran; echo "MFRAME_${1#mframe-}"\n' > "$T/maptool.sh"
-run '5\n1\n0\n' ok 0; chk "5, 1: M frame on" "$ran$(grep -c '^M.*바꿨습니다' "$T/out")" "mframe-on 1"
-run '5\n2\n0\n' ok 0; chk "5, 2: M frame off" "$ran" "mframe-off "
+for c in 1:m 2:id8 3:toro 0:off; do
+  run "5\\n${c%:*}\\n0\\n" ok 0; chk "5, ${c%:*}: ${c#*:}" "$ran$(grep -c '바꿨습니다' "$T/out")" "mframe-${c#*:} 1"
+done
 run '5\n\n0\n' ok 0; chk "5, nothing: unchanged" "$ran" ""
 # diagnose.sh with the real maptool.sh on a fake unit
 K=$T/k; U=$T/unit; mkdir -p "$K/build" "$U/dev/shmem"; cp "$R/diagnose.sh" "$R/maptool.sh" "$R/VERSION" "$K/"; L=$U/dev/shmem/cpmap.log; export MAPTOOL_TEST_ROOT=$U

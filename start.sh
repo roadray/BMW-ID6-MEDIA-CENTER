@@ -1,5 +1,5 @@
 #!/bin/sh
-# start.sh - 한글 시작 메뉴: 검사(check.sh), 검사 후 설치(install.sh), 제거(uninstall.sh), 지도 앱 진단(diagnose.sh), M 테두리. 비밀번호는 한 번만 묻고 저장하지 않는다.
+# start.sh - 한글 시작 메뉴: 검사(check.sh), 검사 후 설치(install.sh), 제거(uninstall.sh), 지도 앱 진단(diagnose.sh), 지도 테두리. 비밀번호는 한 번만 묻고 저장하지 않는다.
 cd "$(dirname "$0")" || exit 1
 
 connect_info() {  # 헤드유닛 주소와 비밀번호를 준비한다
@@ -50,9 +50,10 @@ do_remove() {
 
 do_mframe() {
     connect_info || return 1
-    printf 'M 테두리는 계기판 지도 양옆에만 나옵니다. 1 = 켜기, 2 = 끄기: '
+    echo "테두리는 계기판 지도 양옆에만 나옵니다."
+    printf '1 = M 삼색, 2 = ID8 구리색, 3 = Toro 주황, 0 = 끄기: '
     read -r m
-    case "$m" in 1) m=on ;; 2) m=off ;; *) echo "취소했습니다."; return 1 ;; esac
+    case "$m" in 1) m=m ;; 2) m=id8 ;; 3) m=toro ;; 0) m=off ;; *) echo "취소했습니다."; return 1 ;; esac
     o=$(sh maptool.sh mframe-$m 2>&1)
     case "$o" in
         *"MFRAME_$m"*) echo "바꿨습니다. 지도가 잠시 사라졌다가 다시 나올 수 있습니다." ;;
@@ -68,7 +69,7 @@ while :; do
     echo "  2. 검사한 뒤 설치하기"
     echo "  3. 제거하고 원래대로 되돌리기"
     echo "  4. 지도 앱 진단 (티맵, 네이버지도, 카카오내비 등. 설치한 뒤 사용)"
-    echo "  5. M 테두리 켜기 / 끄기 (설치한 뒤 사용)"
+    echo "  5. 지도 테두리 고르기 (M, ID8, Toro, 끄기. 설치한 뒤 사용)"
     echo "  0. 끝내기"
     printf '번호를 입력하세요: '
     read -r n || exit 0
