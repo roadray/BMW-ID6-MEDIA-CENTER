@@ -14,6 +14,23 @@ iDrive 6(NBT Evo) G 시리즈 BMW에서 아이폰 CarPlay의 **길 안내 화살
 
 기본으로 쓰는 지도 기능(`libcpmap.so`, `libmapplayer.so`)은 원본 파일 그대로입니다. 테두리를 켤 때만 새로 빌드한 `libmapplayer-m.so`를 씁니다.
 
+## 화면 시안
+> PC에서 그린 **예시 그림**이며 실제 차를 찍은 사진이 아닙니다. 속도계와 RPM은 순정 화면이 그대로 나오고, 지도 모양과 색은 지도 앱이 정합니다. 지도 칸의 위치와 크기도 차마다 다를 수 있습니다.
+
+**계기판 지도와 테두리** (한 번에 계기판이나 HUD 중 한 곳에만 지도가 나옵니다)
+
+| M 삼색 | ID8 구리색 | Toro 주황 |
+|---|---|---|
+| ![M 삼색 시안](docs/mockups/cluster-m.png) | ![ID8 구리색 시안](docs/mockups/cluster-id8.png) | ![Toro 주황 시안](docs/mockups/cluster-toro.png) |
+
+**HUD** (순정 HUD가 있는 차)
+
+| 지도 (낮) | 지도 (밤) | 앱이 지도를 안 보낼 때 |
+|---|---|---|
+| ![HUD 지도 낮 시안](docs/mockups/hud-map-day.png) | ![HUD 지도 밤 시안](docs/mockups/hud-map-night.png) | ![HUD 화살표 시안](docs/mockups/hud-arrow-day.png) |
+
+ZIP을 받은 뒤 `docs/mockups/cluster-frames.html`과 `docs/mockups/hud-map.html`을 더블클릭하면 버튼으로 바꿔 가며 볼 수 있습니다.
+
 ## 지원 버전
 | 헤드유닛 버전 | 지도 | 근거 |
 |---|---|---|

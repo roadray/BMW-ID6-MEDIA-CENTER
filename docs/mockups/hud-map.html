@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G30 HUD 지도 시안</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 40px; background: #17191c; color: #e9ebee; font: 16px/1.6 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 28px 0 8px; }
+  p { margin: 0 0 16px; color: #b4bac2; }
+  .pick { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0 0 16px; }
+  .pick div { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: inherit; padding: 8px 16px; border: 1px solid #4a5058; border-radius: 6px; background: #22262b; color: #e9ebee; cursor: pointer; }
+  button[aria-pressed=true] { background: #e9ebee; color: #17191c; border-color: #e9ebee; }
+  button:focus-visible { outline: 3px solid #81c4ff; outline-offset: 2px; }
+  svg { display: block; width: 100%; height: auto; }
+  .view { border-radius: 14px; }
+  .zoom { max-width: 700px; background: #0b0d10; }
+  #note { margin: 14px 0 0; color: #e9ebee; }
+  .has-map { mix-blend-mode: screen; }
+  .view { isolation: isolate; }
+  .night .day, .day-on .dark { display: none; }
+  .arrow-on .has-map, .map-on .has-arrow { display: none; }
+</style>
+</head>
+<body>
+<main id="root" class="day-on map-on">
+  <h1>G30 HUD 지도 시안</h1>
+  <p>지도 칸은 프로그램과 같은 277×160 비율입니다. 속도 표시, HUD 안의 배치와 도로 풍경은 이해를 돕는 예시입니다. HUD는 빛을 비추는 방식이라 지도의 어두운 부분은 투명하게 비칩니다.</p>
+  <div class="pick">
+    <div role="group" aria-label="표시 내용"><button type="button" data-set="map-on" data-off="arrow-on" aria-pressed="true">지도가 나올 때</button><button type="button" data-set="arrow-on" data-off="map-on" aria-pressed="false">앱이 지도를 안 보낼 때</button></div>
+    <div role="group" aria-label="밝기"><button type="button" data-set="day-on" data-off="night" aria-pressed="true">낮</button><button type="button" data-set="night" data-off="day-on" aria-pressed="false">밤</button></div>
+  </div>
+
+  <svg class="view" viewBox="0 0 1200 660" role="img" aria-label="운전석에서 본 HUD 시안">
+    <defs>
+      <clipPath id="c"><rect x="5" width="267" height="160"/></clipPath>
+      <symbol id="hudmap" viewBox="0 0 277 160">
+        <rect width="277" height="160" fill="#05070a"/>
+        <g clip-path="url(#c)">
+          <rect x="5" width="267" height="160" fill="#1b2027"/>
+          <path d="M5 38 L272 12 M5 122 L272 106 M58 0 L86 160 M212 0 L230 160" stroke="#4a535e" stroke-width="7"/>
+          <path d="M5 78 L272 60 M108 0 L114 160 M168 0 L178 160" stroke="#38404a" stroke-width="4"/>
+          <path d="M143 166 L141 114 L222 109 L212 -5" fill="none" stroke="#2f8cff" stroke-width="8" stroke-linejoin="round"/>
+          <path d="M143 126 l9 21 -9 -6 -9 6 z" fill="#fff" stroke="#1668c7" stroke-width="2"/>
+        </g>
+      </symbol>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7f9db8"/><stop offset="1" stop-color="#c3d0d9"/></linearGradient>
+    </defs>
+    <g class="day">
+      <rect width="1200" height="660" fill="url(#sky)"/>
+      <path d="M0 300 L190 235 L400 285 L640 225 L880 290 L1200 240 V660 H0 Z" fill="#6f8272"/>
+      <path d="M560 290 H640 L1130 660 H70 Z" fill="#565b60"/>
+    </g>
+    <g class="dark">
+      <rect width="1200" height="660" fill="#0a0e15"/>
+      <path d="M0 300 L190 235 L400 285 L640 225 L880 290 L1200 240 V660 H0 Z" fill="#10161a"/>
+      <path d="M560 290 H640 L1130 660 H70 Z" fill="#1c2024"/>
+    </g>
+    <path d="M598 300 h4 l5 40 h-14 Z M590 370 h20 l5 50 h-30 Z" fill="#dfe3e6" opacity=".7"/>
+    <path d="M0 660 V610 Q600 545 1200 610 V660 Z" fill="#0b0c0e"/>
+
+    <g transform="translate(340 392)" id="hud">
+      <g fill="#fff" font-weight="700">
+        <text x="78" y="100" font-size="88" text-anchor="middle">60</text>
+        <text x="78" y="134" font-size="22" text-anchor="middle" font-weight="400">km/h</text>
+      </g>
+      <circle cx="185" cy="72" r="29" fill="#fff" stroke="#e02020" stroke-width="8"/>
+      <text x="185" y="81" font-size="26" font-weight="700" text-anchor="middle" fill="#111">60</text>
+      <g class="has-map"><use href="#hudmap" x="243" y="-4" width="277" height="160"/></g>
+      <g class="has-arrow">
+        <path d="M330 128 V74 Q330 56 312 56 H290" fill="none" stroke="#fff" stroke-width="15"/>
+        <path d="M296 30 L262 56 L296 82 Z" fill="#fff"/>
+        <text x="365" y="80" font-size="42" font-weight="700" fill="#fff">300 m</text>
+        <text x="365" y="117" font-size="24" fill="#fff">서초대로</text>
+      </g>
+    </g>
+  </svg>
+  <p id="note" aria-live="polite"></p>
+
+  <h2>HUD 지도 칸 확대</h2>
+  <svg class="zoom" viewBox="0 0 277 160" role="img" aria-label="HUD 지도 칸 확대"><use href="#hudmap" width="277" height="160"/></svg>
+</main>
+<script>
+  const root = document.getElementById('root'), note = document.getElementById('note');
+  function say() {
+    note.textContent = root.classList.contains('map-on')
+      ? '앱이 계기판·HUD용 지도를 보내 줄 때의 모습입니다. 지도 모양과 색은 앱이 정합니다.'
+      : '앱이 지도를 보내지 않으면 순정 방식의 화살표, 거리, 길 이름으로 안내합니다.';
+  }
+  document.querySelectorAll('button').forEach(b => b.onclick = () => {
+    root.classList.remove(b.dataset.off); root.classList.add(b.dataset.set);
+    [...b.parentNode.children].forEach(x => x.setAttribute('aria-pressed', x === b));
+    say();
+  });
+  say();
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G30 계기판 테두리 시안</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 40px; background: #17191c; color: #e9ebee; font: 16px/1.6 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  p { margin: 0 0 16px; color: #b4bac2; }
+  .pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+  button { font: inherit; padding: 8px 16px; border: 1px solid #4a5058; border-radius: 6px; background: #22262b; color: #e9ebee; cursor: pointer; }
+  button[aria-pressed=true] { background: #e9ebee; color: #17191c; border-color: #e9ebee; }
+  button:focus-visible { outline: 3px solid #81c4ff; outline-offset: 2px; }
+  svg { display: block; width: 100%; height: auto; }
+  .cluster { background: #000; border-radius: 14px; }
+  #note { margin: 14px 0 28px; color: #e9ebee; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  .zoom { max-width: 760px; background: #000; }
+</style>
+</head>
+<body>
+<main>
+  <h1>G30 계기판 테두리 시안</h1>
+  <p>속도계와 RPM은 순정 화면을 단순하게 그린 예시입니다. 지도 칸 안의 M 삼색은 프로그램과 같은 모양입니다. 지도 칸이 계기판 어디에 얼마나 크게 나오는지는 차에서 확인해야 합니다.</p>
+  <div class="pick" id="pick" role="group" aria-label="디자인 고르기"></div>
+
+  <svg class="cluster" viewBox="0 0 1920 720" role="img" aria-label="계기판 시안">
+    <defs>
+      <clipPath id="mapclip"><rect x="49" y="0" width="522" height="313"/></clipPath>
+      <symbol id="map" viewBox="0 0 620 313">
+        <g clip-path="url(#mapclip)">
+          <rect x="49" width="522" height="313" fill="#23282f"/>
+          <path d="M49 70 L571 20 M49 235 L571 205 M150 0 L205 313 M455 0 L490 313" stroke="#3d454f" stroke-width="13"/>
+          <path d="M49 150 L571 118 M250 0 L262 313 M370 0 L392 313" stroke="#343b44" stroke-width="7"/>
+          <path d="M455 0 L571 0 L571 14 L458 26 Z" fill="#23402f"/>
+          <path d="M49 250 L190 243 L200 313 L49 313 Z" fill="#1d3a52"/>
+          <path d="M318 330 L313 222 L474 211 L455 -5" fill="none" stroke="#2f8cff" stroke-width="12" stroke-linejoin="round"/>
+          <path d="M317 254 l15 34 -15 -9 -15 9 z" fill="#fff" stroke="#1668c7" stroke-width="3"/>
+        </g>
+      </symbol>
+    </defs>
+    <g id="dials" fill="none"></g>
+    <g transform="translate(650 200)">
+      <rect width="620" height="313" fill="#000"/>
+      <use href="#map" width="620" height="313"/>
+      <g class="frame"></g>
+    </g>
+    <g fill="#aab1ba" font-size="26" text-anchor="middle">
+      <text x="960" y="150" fill="#fff" font-size="30">300 m 앞 좌회전</text>
+      <text x="960" y="600">14:20　　21.5 °C</text>
+    </g>
+  </svg>
+  <p id="note" aria-live="polite"></p>
+
+  <h2>지도 칸 확대</h2>
+  <svg class="zoom" viewBox="0 0 620 313" role="img" aria-label="지도 칸 확대">
+    <use href="#map" width="620" height="313"/>
+    <g class="frame"></g>
+  </svg>
+</main>
+<script>
+  // Same numbers as src/ours/m_frame.hpp: side bar 49 px, margin 5, stripe 9, gap 2, height 313.
+  const H = 313, PAD = 49;
+  const lean = colors => [0, 571].map(x0 => colors.map((c, i) => {
+    const top = x0 + 13 + i * 11, low = x0 + 5 + i * 11;
+    return `<path d="M${top} 0 h9 L${low + 9} ${H} h-9 Z" fill="${c}"/>`;
+  }).join('')).join('');
+  const copper = () => [1, -1].map(s => {
+    const x = v => s > 0 ? v : 620 - v;
+    return `<path d="M${x(43)} 8 L${x(12)} 62 V251 L${x(43)} 305" fill="none" stroke="#c98a5b" stroke-width="5"/>
+            <path d="M${x(43)} 34 L${x(25)} 68 V245 L${x(43)} 279" fill="none" stroke="#6d4a33" stroke-width="3"/>`;
+  }).join('');
+  const styles = [
+    ['M 삼색', () => lean(['#81c4ff', '#1658a8', '#e7222e']), 'start.cmd의 5번에서 1을 누르면 켜집니다.'],
+    ['ID8 구리색', copper, 'start.cmd의 5번에서 2를 누르면 켜집니다.'],
+    ['Toro 주황', () => lean(['#ffb347', '#ff7a00', '#c81e1e']), 'start.cmd의 5번에서 3을 누르면 켜집니다.'],
+    ['테두리 없음', () => '', '처음 설치했을 때의 기본 상태입니다.']
+  ];
+  const pick = document.getElementById('pick');
+  function show(n) {
+    document.querySelectorAll('.frame').forEach(g => g.innerHTML = styles[n][1]());
+    document.getElementById('note').textContent = styles[n][2];
+    [...pick.children].forEach((b, i) => b.setAttribute('aria-pressed', i === n));
+  }
+  styles.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = s[0]; b.onclick = () => show(i); pick.append(b);
+  });
+
+  function dial(cx, max, step, value, big, unit) {
+    const cy = 360, r = 270, at = v => (135 + 270 * v / max) * Math.PI / 180;
+    const p = (v, q) => `${(cx + q * Math.cos(at(v))).toFixed(1)} ${(cy + q * Math.sin(at(v))).toFixed(1)}`;
+    const arc = (a, b, q) => `M${p(a, q)} A${q} ${q} 0 ${(b - a) / max * 270 > 180 ? 1 : 0} 1 ${p(b, q)}`;
+    let s = `<path d="${arc(0, max, r)}" stroke="#59616b" stroke-width="4"/><path d="${arc(0, value, r - 12)}" stroke="#d9dde2" stroke-width="10"/>`;
+    for (let v = 0; v <= max; v += step) {
+      const [x, y] = p(v, r - 62).split(' ');
+      s += `<path d="M${p(v, r)} L${p(v, r - 30)}" stroke="#e9ebee" stroke-width="4"/><text x="${x}" y="${+y + 9}" fill="#c9ced5" font-size="26" text-anchor="middle">${v}</text>`;
+    }
+    return s + `<text x="${cx}" y="385" fill="#fff" font-size="96" text-anchor="middle">${big}</text><text x="${cx}" y="430" fill="#aab1ba" font-size="28" text-anchor="middle">${unit}</text>`;
+  }
+  document.getElementById('dials').innerHTML = dial(330, 260, 20, 60, '60', 'km/h') + dial(1590, 7, 1, 1.8, 'D', '×1000 rpm');
+  show(0);
+</script>
+</body>
+</html>
