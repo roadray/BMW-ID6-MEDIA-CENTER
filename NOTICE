@@ -22,3 +22,7 @@ This repository (roadray/BMW-ID6-MEDIA-CENTER) is a modified copy of https://git
 builds when libconn_carplay.so is the analysed one; new start.cmd, start.sh, diagnose.sh, check.cmd, check.sh, build/selftest_builds.sh, build/selftest_start.sh, Korean README.md;
 optional map frames M / ID8 / Toro (src/ours/m_frame.hpp, hardware_pixels.hpp, build/build.sh, car/mapsvc.sh, build/out/libmapplayer-m.so, its tests).
 Windows program (windows/, gui.sh, build/build-exe.ps1, build/selftest_gui.sh, dist/): it contains the files of this repository.
+
+* hudnav/ - route guidance for G-series clusters from the Korean 6WB build of nbtevo-carplay-advanced v2.3
+  (https://github.com/roadray/bmw-evo-id6-carplay-advanced-6wb), PolyForm Noncommercial 1.0.0 (hudnav/LICENSE),
+  Required Notice: Copyright 2026 nbtevo-carplay-advanced contributors. Changed here: rgkombi.cpp (map hand-over).

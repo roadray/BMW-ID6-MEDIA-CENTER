@@ -52,6 +52,7 @@ static class Payload {
 class MainForm : Form {
     public const string AppName = "BMW ID6 MEDIA CENTER";
     static readonly string[] FrameNames = { "M 삼색", "ID8 구리색", "Toro 주황", "끄기" }, FrameIds = { "m", "id8", "toro", "off" };
+    static readonly string[] ShowNames = { "지도", "지도 + 회전 안내", "회전 안내 (순정식)", "길 안내: G30용", "길 안내: 원본" }, ShowIds = { "map", "both", "turns", "g30", "org" };
     static readonly Color Ink = Color.FromArgb(28, 32, 38), Accent = Color.FromArgb(22, 88, 168);
 
     readonly TextBox password = new TextBox { UseSystemPasswordChar = true, Dock = DockStyle.Fill, AccessibleName = "헤드유닛 비밀번호" };
@@ -59,6 +60,7 @@ class MainForm : Form {
     readonly Label result = new Label { Dock = DockStyle.Fill, AutoSize = true, Padding = new Padding(12, 10, 12, 10), BackColor = Color.FromArgb(232, 238, 246) };
     readonly ProgressBar busy = new ProgressBar { Dock = DockStyle.Fill, Style = ProgressBarStyle.Blocks };
     readonly ComboBox frame = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill, AccessibleName = "테두리 디자인" };
+    readonly ComboBox show = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill, AccessibleName = "HUD 표시 내용" };
     readonly List<Button> buttons = new List<Button>();
     readonly Button install;
     Process running;
@@ -72,7 +74,7 @@ class MainForm : Form {
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(900, 680);
-        MinimumSize = new Size(760, 600);
+        MinimumSize = new Size(760, 690);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.White; ForeColor = Ink;
 
@@ -98,17 +100,8 @@ class MainForm : Form {
         install = MakeButton("3. 설치", delegate { Install(); });
         left.Controls.Add(install);
         left.Controls.Add(MakeButton("4. 지도 앱 진단", delegate { Diagnose(); }));
-        var pick = new TableLayoutPanel { ColumnCount = 2, Dock = DockStyle.Fill, AutoSize = true, Margin = new Padding(0, 10, 0, 10) };
-        pick.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        pick.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        var frameLabel = new Label { Text = "계기판 지도 테두리", AutoSize = true, Margin = new Padding(0, 0, 0, 2) };
-        pick.Controls.Add(frameLabel, 0, 0); pick.SetColumnSpan(frameLabel, 2);
-        frame.Items.AddRange(FrameNames); frame.SelectedIndex = 0; frame.Margin = new Padding(0, 2, 8, 4);
-        pick.Controls.Add(frame, 0, 1);
-        var apply = MakeButton("적용", delegate { if (HasPassword()) Start("frame " + FrameIds[frame.SelectedIndex], ""); });
-        apply.Dock = DockStyle.None; apply.Width = 80; apply.Height = 32; apply.Margin = new Padding(0); apply.TextAlign = ContentAlignment.MiddleCenter; apply.Padding = new Padding(0);
-        pick.Controls.Add(apply, 1, 1);
-        left.Controls.Add(pick);
+        left.Controls.Add(MakeChoice("HUD · 계기판 표시", show, ShowNames, i => "show " + ShowIds[i]));
+        left.Controls.Add(MakeChoice("계기판 지도 테두리", frame, FrameNames, i => "frame " + FrameIds[i]));
         left.Controls.Add(MakeButton("제거하고 원래대로", delegate { Remove(); }));
         left.Controls.Add(new Panel { Size = Size.Empty, Margin = Padding.Empty });  // takes the spare height
         page.Controls.Add(left, 0, 2); page.SetRowSpan(left, 2);
@@ -150,6 +143,21 @@ class MainForm : Form {
         } catch (InvalidOperationException) { }  // window already closed
     }
 
+    // a label, a list and an "apply" button that runs gui.sh with the chosen entry
+    TableLayoutPanel MakeChoice(string label, ComboBox list, string[] names, Func<int, string> command) {
+        var pick = new TableLayoutPanel { ColumnCount = 2, Dock = DockStyle.Fill, AutoSize = true, Margin = new Padding(0, 4, 0, 6) };
+        pick.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        pick.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        var title = new Label { Text = label, AutoSize = true, Margin = new Padding(0, 0, 0, 2) };
+        pick.Controls.Add(title, 0, 0); pick.SetColumnSpan(title, 2);
+        list.Items.AddRange(names); list.SelectedIndex = 0; list.Margin = new Padding(0, 2, 8, 4);
+        pick.Controls.Add(list, 0, 1);
+        var apply = MakeButton("적용", delegate { if (HasPassword()) Start(command(list.SelectedIndex), ""); });
+        apply.AccessibleName = label + " 적용";
+        apply.Dock = DockStyle.None; apply.Width = 64; apply.Height = 32; apply.Margin = new Padding(0); apply.TextAlign = ContentAlignment.MiddleCenter; apply.Padding = new Padding(0);
+        pick.Controls.Add(apply, 1, 1);
+        return pick;
+    }
     Button MakeButton(string text, EventHandler click) {
         var b = new Button { Text = text, Dock = DockStyle.Fill, Height = 42, Margin = new Padding(0, 0, 0, 8), TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(10, 0, 0, 0), UseVisualStyleBackColor = true };
         b.Click += click; buttons.Add(b);
@@ -159,7 +167,7 @@ class MainForm : Form {
     void SetBusy(bool on) {
         foreach (var b in buttons) b.Enabled = !on;
         install.Enabled = !on && passed;
-        password.Enabled = frame.Enabled = !on;
+        password.Enabled = frame.Enabled = show.Enabled = !on;
         busy.Style = on ? ProgressBarStyle.Marquee : ProgressBarStyle.Blocks;
     }
     bool HasPassword() {

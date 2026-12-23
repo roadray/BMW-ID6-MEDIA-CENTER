@@ -6,7 +6,7 @@ chk() { if [ "$2" = "$3" ]; then echo "  ok   $1"; pass=$((pass+1)); else echo "
 mkdir "$T/tools"; cp "$R/gui.sh" "$T/"; : > "$T/tools/prereqs.sh"; export MAPTOOL_TEST_ROOT=$T/unit
 printf 'echo "CHECK $HU_PASSWORD" >> ran; cat >> ate; exit ${CRC:-0}\n' > "$T/check.sh"
 printf 'echo INSTALL >> ran; exit ${IRC:-0}\n' > "$T/install.sh"; printf 'echo "REMOVE $*" >> ran\n' > "$T/uninstall.sh"
-printf 'read -r a; echo "DIAG $a" >> ran\n' > "$T/diagnose.sh"; printf 'echo "MAPTOOL $1" >> ran; echo "MFRAME_${1#mframe-}"\n' > "$T/maptool.sh"
+printf 'read -r a; echo "DIAG $a" >> ran\n' > "$T/diagnose.sh"; printf 'echo "MAPTOOL $1" >> ran; echo "MFRAME_${1#mframe-} SHOW_${1#show-} NAV_${1#nav-}"\n' > "$T/maptool.sh"
 run() { rm -f "$T/ran"; printf 'p w$1\n티맵\n' | sh "$T/gui.sh" "$@" > "$T/out" 2>&1; rc=$?; ran=$(cat "$T/ran" 2>/dev/null | tr '\n' ' '); }
 run check;            chk "check: password handed over exactly" "$rc $ran" '0 CHECK p w$1 '
 CRC=1 run install;    chk "install: stops when the check fails" "$rc $ran" '1 CHECK p w$1 '
@@ -17,6 +17,9 @@ run remove;           chk "remove: confirmed in the window" "$rc $ran" "0 REMOVE
 run diagnose;         chk "diagnose: gets the app name" "$rc $ran" "0 DIAG 티맵 "
 run frame id8;        chk "frame: design" "$rc $ran" "0 MAPTOOL mframe-id8 "
 run frame 'x;id';     chk "frame: unknown design refused" "$rc $ran" "1 "
+run show turns;       chk "HUD: turn guidance only" "$rc $ran" "0 MAPTOOL show-turns "
+run show g30;         chk "HUD: G30 guidance" "$rc $ran$(grep -c '다시 연결하면' "$T/out")" "0 MAPTOOL nav-g30 1"
+run show 'map;id';    chk "HUD: unknown choice refused" "$rc $ran" "1 "
 chk "password is not in the output" "$(grep -c 'p w' "$T/out")" 0
 chk "uninstall.sh --yes needs no terminal" "$(grep -c -- '--yes) YES=1' "$R/uninstall.sh")" 1
 echo "RESULT: $pass passed, $fail failed"; [ $fail = 0 ]

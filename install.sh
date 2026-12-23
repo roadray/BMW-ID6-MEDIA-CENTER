@@ -65,7 +65,10 @@ fi
 if [ "$DO_ARROWS" = 1 ]; then
     step "1/4 st1ng's CarPlay Advanced (HUD mode) with the map / zoom / turns rows and map-aware arrows"
     if [ "$DRY" = 1 ]; then (cd st1ng && sh carplay-advanced.sh install --host "$HOST" --hud --dry-run "$@")
-    else (cd st1ng && sh carplay-advanced.sh install --host "$HOST" --hud --yes "$@"); fi
+    else
+        (cd st1ng && sh carplay-advanced.sh install --host "$HOST" --hud --yes "$@")
+        sh maptool.sh nav-keep || echo "  The G30 guidance was not put in: the original arrows stay (they work as before)."
+    fi
 fi
 
 # --- 2. map ---------------------------------------------------------------------------------------------------------------------

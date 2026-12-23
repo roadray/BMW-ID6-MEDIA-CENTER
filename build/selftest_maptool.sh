@@ -22,10 +22,21 @@ for menu in full hud; do
   chk "install: boot.sh untouched" "$(cat $P/boot.sh)" "keep"
   MAPTOOL_TEST_ROOT=$T sh $M/maptool.sh switch-install > /tmp/o.txt 2>&1; chk "install again: no-op" "$(grep -c 'already installed' /tmp/o.txt)" "1"
   MAPTOOL_TEST_ROOT=$T sh $M/maptool.sh remove > /tmp/o.txt 2>&1; chk "remove refused while switch installed" "$(grep -c 'switch-revert' /tmp/o.txt)" "1"
+  C=$T/var/opt/hmi/data/rw/carplaymenu; G=$M/hudnav/librghook-g30.so; mt() { MAPTOOL_TEST_ROOT=$T sh $M/maptool.sh $1 > /tmp/o.txt 2>&1; }
+  st() { for f in hud_guidance cluster_map cluster_turns kombi_g; do [ -e $C/$f ] && printf 1 || printf 0; done; }
+  mt nav-keep;   chk "guidance: G30 sender + switch" "$(h $P/librghook.so) $(st)" "$(h $G) 0001"
+  mt show-turns; chk "show turns only" "$(st)" 1001
+  mt show-both;  chk "show map + turns" "$(st)" 1111
+  mt show-map;   chk "show map" "$(st)" 1101
+  mt nav-org;    chk "guidance: original back" "$(h $P/librghook.so) $(st)" "$(h $O/librghook-kombi.so) 1100"
+  mt nav-keep;   chk "guidance: a new install keeps that choice" "$(h $P/librghook.so)" "$(h $O/librghook-kombi.so)"
+  mt nav-g30;    chk "guidance: G30 again" "$(h $P/librghook.so) $(st)" "$(h $G) 1101"
+  cp $P/librghook.so /tmp/rg.sav; echo other > $P/librghook.so; mt nav-g30; chk "unknown sender: refused" "$(cat $P/librghook.so)" other; cp /tmp/rg.sav $P/librghook.so
   touch $T/var/opt/hmi/data/rw/carplaymenu/cluster_map; touch $T/var/opt/hmi/data/rw/carplaymenu/cluster_turns
   MAPTOOL_TEST_ROOT=$T sh $M/maptool.sh switch-revert > /tmp/o.txt 2>&1
   chk "revert: plugin folder identical to before" "$(cd $P && sha256sum * | sha256sum | cut -c1-12)" "$before"
   chk "revert: switch file removed" "$([ -e $T/var/opt/hmi/data/rw/carplaymenu/cluster_map ] && echo present || echo gone)" "gone"
+  chk "revert: guidance switch removed" "$(st)" 1000
   chk "revert: turns switch file removed" "$([ -e $T/var/opt/hmi/data/rw/carplaymenu/cluster_turns ] && echo present || echo gone)" "gone"
   MAPTOOL_TEST_ROOT=$T sh $M/maptool.sh remove > /tmp/o.txt 2>&1; chk "remove: our folder gone" "$([ -e $T/fs/sda1/mapproject ] && echo present || echo gone)" "gone"
 done

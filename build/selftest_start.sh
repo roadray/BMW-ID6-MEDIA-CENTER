@@ -22,6 +22,8 @@ for c in 1:m 2:id8 3:toro 0:off; do
   run "5\\n${c%:*}\\n0\\n" ok 0; chk "5, ${c%:*}: ${c#*:}" "$ran$(grep -c '바꿨습니다' "$T/out")" "mframe-${c#*:} 1"
 done
 run '5\n\n0\n' ok 0; chk "5, nothing: unchanged" "$ran" ""
+printf 'read -r p; echo "GUI $*" >> ran\n' > "$T/gui.sh"
+for c in 1:map 2:both 3:turns 8:org 9:g30; do run "6\\n${c%:*}\\n0\\n" ok 0; chk "6, ${c%:*}: ${c#*:}" "$ran" "GUI show ${c#*:} "; done
 # diagnose.sh with the real maptool.sh on a fake unit
 K=$T/k; U=$T/unit; mkdir -p "$K/build" "$U/dev/shmem"; cp "$R/diagnose.sh" "$R/maptool.sh" "$R/VERSION" "$K/"; L=$U/dev/shmem/cpmap.log; export MAPTOOL_TEST_ROOT=$U
 d() { printf "$1" | sh "$K/diagnose.sh" > "$T/out" 2>&1; }

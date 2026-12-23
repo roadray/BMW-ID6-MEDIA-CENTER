@@ -62,6 +62,16 @@ do_mframe() {
     esac
 }
 
+do_show() {
+    echo "HUD와 계기판에 무엇을 표시할지 고릅니다. HUD에 나오려면 차의 HUD 설정에서 내비게이션 표시를 켜 두세요."
+    echo "1 = 지도, 2 = 지도 + 회전 안내, 3 = 회전 안내만 (순정 내비 방식)"
+    printf '8 = 길 안내를 원본으로 되돌리기, 9 = G30용 길 안내 쓰기: '
+    read -r m
+    case "$m" in 1) m=map ;; 2) m=both ;; 3) m=turns ;; 8) m=org ;; 9) m=g30 ;; *) echo "취소했습니다."; return 1 ;; esac
+    connect_info || return 1
+    printf '%s\n' "${HU_PASSWORD:-}" | sh gui.sh show $m
+}
+
 while :; do
     echo
     echo "==== BMW ID6 MEDIA CENTER $(cat VERSION) ===="
@@ -70,6 +80,7 @@ while :; do
     echo "  3. 제거하고 원래대로 되돌리기"
     echo "  4. 지도 앱 진단 (티맵, 네이버지도, 카카오내비 등. 설치한 뒤 사용)"
     echo "  5. 지도 테두리 고르기 (M, ID8, Toro, 끄기. 설치한 뒤 사용)"
+    echo "  6. HUD 표시 고르기 (지도, 회전 안내. 설치한 뒤 사용)"
     echo "  0. 끝내기"
     printf '번호를 입력하세요: '
     read -r n || exit 0
@@ -80,7 +91,8 @@ while :; do
         3) do_remove ;;
         4) connect_info && { sh diagnose.sh; [ $? = 2 ] && HU_PASSWORD=; } ;;
         5) do_mframe ;;
+        6) do_show ;;
         0) exit 0 ;;
-        *) echo "0, 1, 2, 3, 4, 5 가운데 하나를 입력하세요." ;;
+        *) echo "0, 1, 2, 3, 4, 5, 6 가운데 하나를 입력하세요." ;;
     esac
 done

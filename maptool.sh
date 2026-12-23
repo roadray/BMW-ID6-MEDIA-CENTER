@@ -180,9 +180,27 @@ switch_revert() {
         [ "$a" = "$b" ] || die "restored $f does not match the backup (backup kept)"
         say "  $f restored (verified)"
     done
-    r "rm -f ${MAPTOOL_TEST_ROOT:-}/var/opt/hmi/data/rw/carplaymenu/cluster_map ${MAPTOOL_TEST_ROOT:-}/var/opt/hmi/data/rw/carplaymenu/cluster_turns /dev/shmem/carplaymap-request /dev/shmem/carplaymap-failed"
+    r "rm -f ${MAPTOOL_TEST_ROOT:-}/var/opt/hmi/data/rw/carplaymenu/cluster_map ${MAPTOOL_TEST_ROOT:-}/var/opt/hmi/data/rw/carplaymenu/cluster_turns ${MAPTOOL_TEST_ROOT:-}/var/opt/hmi/data/rw/carplaymenu/kombi_g ${MAPTOOL_TEST_ROOT:-}/var/opt/hmi/data/rw/carplaymenu/kombi_nav_org /dev/shmem/carplaymap-request /dev/shmem/carplaymap-failed"
     r "rm -rf $UD/st1ng-backup"   # every file verified identical to the backup: it is no longer needed
     say "  done. In iDrive: CarPlay Advanced Settings > Restart to apply."
+}
+
+# ---- the turn guidance (arrow, lanes, distance, street) that the cluster draws in itself and in the HUD, like the factory map ----
+# Two senders: hudnav/librghook-g30.so (the Korean build's G30 work + the map hand-over; needs the switch kombi_g) and st1ng's with
+# the map hand-over (st1ng-switch/ours). Read by the car at the next CarPlay connection.
+CM=${MAPTOOL_TEST_ROOT:-}/var/opt/hmi/data/rw/carplaymenu
+nav_set() {  # nav_set g30|org
+    connect
+    rg=$(usha librghook.so); g30=$(lsha "$P/hudnav/librghook-g30.so"); org=$(lsha "$SW/ours/librghook-kombi.so")
+    [ "$rg" = "$g30" ] || [ "$rg" = "$org" ] || die "the arrow sender on the unit is not one of ours - nothing changed"
+    if [ "$1" = g30 ]; then
+        [ "$rg" = "$g30" ] || upload_one "$P/hudnav/librghook-g30.so" $PL/librghook.so
+        r "mkdir -p $CM && echo 1 > $CM/kombi_g && rm -f $CM/kombi_nav_org" || die "switch not written"
+    else
+        [ "$rg" = "$org" ] || upload_one "$SW/ours/librghook-kombi.so" $PL/librghook.so
+        r "mkdir -p $CM && rm -f $CM/kombi_g && echo 1 > $CM/kombi_nav_org" || die "switch not written"
+    fi
+    say "NAV_$1: from the next CarPlay connection"
 }
 
 # ---- visit 2: the CarPlay cluster hook in Connectivity ------------------------------------------------------------------
@@ -328,6 +346,7 @@ update_all() {
     upload_one "$SW/ours/CarPlayMenu$sfx.xml" $PL/CarPlayMenu.xml
     upload_one "$SW/ours/CarPlayMenu_ALL_Texts.zip" $PL/CarPlayMenu_ALL_Texts.zip
     upload_one "$SW/ours/librghook-kombi.so" $PL/librghook.so
+    r "[ -f $CM/kombi_g ]" && nav_set g30
     say "  done. Restart the head unit (visit2-reboot) to load everything."
 }
 
@@ -380,6 +399,20 @@ case "$ACTION" in
     mframe-m|mframe-id8|mframe-toro|mframe-off)  # frame beside the cluster map (never on the HUD); off by default
         connect
         r "ksh $UD/mapsvc.sh mframe ${1#mframe-}" | tee -a "$LOG" ;;
+    nav-g30|nav-org) nav_set "${1#nav-}" ;;
+    nav-keep)  # after an install: the G30 guidance, unless the driver went back to the original one
+        connect
+        if r "[ -f $CM/kombi_nav_org ]"; then nav_set org; else nav_set g30; fi ;;
+    show-map|show-both|show-turns)  # what the cluster / HUD shows while CarPlay guides (the same switches as the iDrive rows)
+        connect
+        r "[ -f $PL/librghook.so ]" || die "not installed yet - nothing changed"
+        case "$1" in
+            show-map)   c="echo 1 > $CM/cluster_map && rm -f $CM/cluster_turns" ;;
+            show-both)  c="echo 1 > $CM/cluster_map && echo 1 > $CM/cluster_turns" ;;
+            show-turns) c="rm -f $CM/cluster_map $CM/cluster_turns" ;;
+        esac
+        r "mkdir -p $CM && echo 1 > $CM/hud_guidance && $c" || die "switches not written"
+        say "SHOW_${1#show-}" ;;
     map-log)  # read-only: only the hook's lines about the cluster map (no destinations, no street names)
         connect
         r "if [ -f ${MAPTOOL_TEST_ROOT:-}/dev/shmem/cpmap.log ]; then grep -E 'map row is|suggestUI|stream 111 (set up|connected|finished)|cluster map (not )?available' ${MAPTOOL_TEST_ROOT:-}/dev/shmem/cpmap.log; else echo NO_MAP_LOG; fi" ;;
