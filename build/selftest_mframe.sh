@@ -1,0 +1,28 @@
+#!/bin/bash
+# Self-test of the optional M frame: the drawing (host build) and mapsvc.sh's choice of player (stand-in player, no car).
+cd "$(dirname "$0")/.."; T=$(mktemp -d); trap 'ksh $T/mapsvc.sh stop >/dev/null 2>&1; rm -rf "$T"' EXIT
+pass=0 fail=0
+chk() { if [ "$2" = "$3" ]; then echo "  ok   $1"; pass=$((pass+1)); else echo "  FAIL $1 (got '$2', want '$3')"; fail=$((fail+1)); fi; }
+if command -v clang++ >/dev/null; then
+  for m in plain NBT_M_FRAME; do
+    clang++ -std=gnu++11 -Wall -Werror -fsanitize=undefined -fsanitize-trap=undefined -DNBT_CLUSTER_VIDEO -DNBT_CLUSTER_PROFILE_G30 -D$m -Isrc/aad tests/m_frame_host.cpp -o "$T/h-$m" \
+      && "$T/h-$m" "${PPM:-$T/m}-$m.ppm" > "$T/$m.txt"; chk "picture $m: map untouched, opaque, in bounds" $? 0; cat "$T/$m.txt"
+  done
+  chk "original player draws nothing beside the map" "$(grep -c 'side pixels drawn 0,' "$T/plain.txt")" 1
+  chk "M player draws beside the map" "$(grep -c 'side pixels drawn 0,' "$T/NBT_M_FRAME.txt")" 0
+else echo "  skipped the drawing (no clang++)"; fi
+# mapsvc.sh with stand-ins: ifconfig, and a player that writes down which library it got
+mkdir "$T/bin" "$T/d"; printf '#!/bin/sh\necho "inet 160.48.199.119 "\n' > "$T/bin/ifconfig"; chmod +x "$T/bin/ifconfig"; export PATH=$T/bin:$PATH
+sed -e "s|^D=.*|D=$T/d|" -e "s|/dev/shmem|$T|g" -e 's|LD_PRELOAD=\$so exec /bin/cat|PLAYER=$so exec sh $D/player|' car/mapsvc.sh > "$T/mapsvc.sh"
+printf 'echo "${PLAYER##*/}" >> %s/ran\n[ -f %s/crash ] && [ "${PLAYER##*/}" = libmapplayer-m.so ] && kill -SEGV $$\ntrap "exit 0" TERM\nwhile :; do sleep 0.1; done\n' "$T" "$T" > "$T/d/player"
+echo x > "$T/d/libmapplayer.so"; now() { sleep 2.5; tail -1 "$T/ran"; }
+ksh "$T/mapsvc.sh" start 0 >/dev/null 2>&1;  chk "default: original player" "$(now)" libmapplayer.so
+ksh "$T/mapsvc.sh" mframe on >/dev/null 2>&1; chk "M file missing: refused" "$?$(now)" 1libmapplayer.so
+echo x > "$T/d/libmapplayer-m.so"
+ksh "$T/mapsvc.sh" mframe on >/dev/null;     chk "on: M player" "$(now)" libmapplayer-m.so
+chk "switching is not taken for a crash" "$(ls "$T/d/mframe" 2>/dev/null | wc -l)" 1
+ksh "$T/mapsvc.sh" mframe off >/dev/null;    chk "off: original player" "$(now)" libmapplayer.so
+touch "$T/crash"; ksh "$T/mapsvc.sh" mframe on >/dev/null; now >/dev/null
+chk "M player crashes: original player by itself" "$(now)" libmapplayer.so
+chk "M player crashes: tried only once" "$(tail -2 "$T/ran" | tr '\n' ' ')" "libmapplayer-m.so libmapplayer.so "
+echo "RESULT: $pass passed, $fail failed"; [ $fail = 0 ]

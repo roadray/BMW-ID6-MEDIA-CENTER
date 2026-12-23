@@ -35,9 +35,17 @@ svc_start() {
   say "alias $ALIAS added; player service for $mins minutes"
   (
     while [ ! -f $D/svc_stop ]; do
-      ( export MAP_MODE=service; LD_PRELOAD=$D/libmapplayer.so exec /bin/cat < /dev/null ) >> /dev/shmem/mapsvc.log 2>&1 &
+      # the M frame player only while the file "mframe" exists; if it ever crashes, back to the original player
+      so=$D/libmapplayer.so
+      [ -f $D/mframe ] && [ -s $D/libmapplayer-m.so ] && so=$D/libmapplayer-m.so
+      ( export MAP_MODE=service; LD_PRELOAD=$so exec /bin/cat < /dev/null ) >> /dev/shmem/mapsvc.log 2>&1 &
       echo $! > $D/player.pid
       wait $!
+      rc=$?
+      if [ $rc -gt 128 ] && [ $so = $D/libmapplayer-m.so ] && [ ! -f $D/svc_stop ] && [ ! -f $D/mframe.switching ]; then
+        rm -f $D/mframe; echo "M frame player ended with $rc: M frame off, original player" >> /dev/shmem/mapsvc.log
+      fi
+      rm -f $D/mframe.switching
       sleep 1
     done
     has_alias && ifconfig $IF inet $ALIAS -alias
@@ -65,9 +73,20 @@ svc_boot() {  # at boot (from boot.sh): wait up to 3 minutes for the cluster net
   svc_start 0
 }
 
+svc_mframe() {  # on | off: the running player is restarted by the loop above; the hook reconnects by itself
+  case "$1" in
+    on) [ -s $D/libmapplayer-m.so ] || { echo "FAIL: libmapplayer-m.so is not installed"; exit 1; }; echo 1 > $D/mframe ;;
+    off) rm -f $D/mframe ;;
+    *) exit 2 ;;
+  esac
+  if [ -f $D/player.pid ] && kill -0 $(cat $D/player.pid) 2>/dev/null; then echo 1 > $D/mframe.switching; kill -TERM $(cat $D/player.pid); fi
+  echo "MFRAME_$1"
+}
+
 case "$1" in
+  mframe) svc_mframe "$2" ;;
   start) svc_start "$2" ;;
   boot) svc_boot ;;
   stop) svc_stop ;;
-  *) echo "usage: $0 start [minutes] | stop"; exit 2 ;;
+  *) echo "usage: $0 start [minutes] | stop | mframe on|off"; exit 2 ;;
 esac

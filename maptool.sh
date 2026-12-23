@@ -253,7 +253,7 @@ ss_write() {  # <local new file>: next to the original, verified, then one renam
 }
 visit2_install() {
     connect
-    for f in build/out/libcpmap.so build/out/libmapplayer.so car/boot.sh car/Connectivity.sh car/cpmap.conf car/mapsvc.sh car/maptest-unit.sh; do
+    for f in build/out/libcpmap.so build/out/libmapplayer.so build/out/libmapplayer-m.so car/boot.sh car/Connectivity.sh car/cpmap.conf car/mapsvc.sh car/maptest-unit.sh; do
         [ -f "$P/$f" ] || die "missing $f (build first)"
     done
     [ "$(wc -c < "$P/car/cpmap.conf")" -lt 2000 ] || die "car/cpmap.conf is over 2000 bytes: the hook reads only the first 2047 (shorten the comments)"
@@ -263,6 +263,7 @@ visit2_install() {
     r "mkdir -p $UD/bin $UD/orig" || die "cannot create $UD"
     upload_one "$P/build/out/libcpmap.so" $UD/libcpmap.so
     upload_one "$P/build/out/libmapplayer.so" $UD/libmapplayer.so
+    upload_one "$P/build/out/libmapplayer-m.so" $UD/libmapplayer-m.so   # used only while the M frame is switched on
     for f in boot.sh Connectivity.sh cpmap.conf mapsvc.sh maptest-unit.sh; do upload_one "$P/car/$f" $UD/$f; done
     r "chmod 755 $UD/boot.sh $UD/Connectivity.sh $UD/mapsvc.sh"
     # a byte-exact copy of BMW's Connectivity (the wrapper runs it; the system path itself becomes the link)
@@ -376,6 +377,9 @@ case "$ACTION" in
         if [ "$FW_CONN" = "$CONN_SHA" ]; then say "  Connectivity: the tested build"
         else say "  Connectivity $FW_CONN: another build, complete program: accepted, not tried in a car yet"; fi ;;
     fetch-check) fw_fetch ;;
+    mframe-on|mframe-off)  # M stripes beside the cluster map (never on the HUD); off by default
+        connect
+        r "ksh $UD/mapsvc.sh mframe ${1#mframe-}" | tee -a "$LOG" ;;
     map-log)  # read-only: only the hook's lines about the cluster map (no destinations, no street names)
         connect
         r "if [ -f ${MAPTOOL_TEST_ROOT:-}/dev/shmem/cpmap.log ]; then grep -E 'map row is|suggestUI|stream 111 (set up|connected|finished)|cluster map (not )?available' ${MAPTOOL_TEST_ROOT:-}/dev/shmem/cpmap.log; else echo NO_MAP_LOG; fi" ;;
