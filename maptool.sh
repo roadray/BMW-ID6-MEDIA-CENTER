@@ -200,6 +200,25 @@ CONN_SHA=6c0b2b369404da1668005a2571258ba6c98b0f18fd238e3773a2bf217e789755
 [ -n "$R0" ] && LIBCONN_SHA=${MAPTOOL_TEST_LIBCONN_SHA:-$LIBCONN_SHA}   # self-tests only (fake unit)
 # Every address the hook uses is in libconn_carplay.so, so that file must be the analysed build. Connectivity is only copied and
 # started with the hook preloaded: another build is accepted when it is a complete ARM program (never a script or a cut copy).
+fw_version() {  # read-only; prints the software versions of the head unit (no VIN, no serial numbers)
+    v=$(r "cat $R0/opt/hmi/ID5/data/ro/version.txt 2>/dev/null" | sed -n 1p | tr -cd '[:print:]' | cut -c1-120)
+    say "  HMI version: ${v:-unknown}"
+    # the NBTevo_Y23236I form: only shown when a file name in the info folder has it
+    n=$(r "ls $R0/fs/sda0/info 2>/dev/null" | grep -oiE 'NBTevo_[A-Z][0-9]{5}[A-Z]' | sed -n 1p)
+    say "  Head unit version: ${n:-unknown}"
+}
+fw_fetch() {  # read-only on the unit: copies the two programs the map depends on to carfiles/ (BMW software: never publish)
+    connect
+    D="$P/carfiles/check-$TS"; mkdir -p "$D"
+    for f in $R0/opt/conn/lib/carplay/devctrl/libconn_carplay.so $CONN_SRC; do
+        t="$D/$(basename "$f")"; r "cat $f" > "$t"
+        a=$(wc -c < "$t" | tr -d ' '); b=$(r "wc -c < $f" | tr -d ' ')
+        { [ "${a:-0}" -gt 0 ] && [ "$a" = "$b" ]; } || die "$(basename "$f") was not copied completely"
+        say "  copied $(basename "$f") ($a bytes)"
+    done
+    fw_version > "$D/version.txt"
+    say "  saved in ${D#$P/}"
+}
 fw_check() {  # read-only; sets FW_LIB and FW_CONN; 0 = the map can be installed
     FW_LIB=$(r "cat $R0/opt/conn/lib/carplay/devctrl/libconn_carplay.so" | sha256sum | cut -c1-16)
     if [ "$FW_LIB" != "$LIBCONN_SHA" ]; then
@@ -351,10 +370,12 @@ case "$ACTION" in
            echo '  menu rows ticked: CarPlay directions in HUD, Map in cluster instead of arrows'; fi" | tee -a "$LOG" ;;
     firmware-ok)  # read-only: is this head unit's CarPlay library the build the map hook was made for? (exit 0 yes, 1 no)
         connect
+        fw_version
         fw_check || { say "  $FW_WHY"; exit 1; }
         say "  CarPlay library $FW_LIB: the tested build"
         if [ "$FW_CONN" = "$CONN_SHA" ]; then say "  Connectivity: the tested build"
         else say "  Connectivity $FW_CONN: another build, complete program: accepted, not tried in a car yet"; fi ;;
+    fetch-check) fw_fetch ;;
     livelog)  # live system log while the iPhone (re)connects: shows what the head unit and the iPhone agree on
         connect
         D=$(cat "$P/carfiles/LATEST" 2>/dev/null); [ -d "$D" ] || D="$P/carfiles/$TS"; mkdir -p "$D"
