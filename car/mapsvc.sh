@@ -75,7 +75,7 @@ svc_boot() {  # at boot (from boot.sh): wait up to 3 minutes for the cluster net
 
 svc_mframe() {  # a design of src/ours/m_frame.hpp, or off: the running player is restarted by the loop above; the hook reconnects by itself
   case "$1" in
-    m|msport|toro|id8|gold|pearl|neon|aurora|ambient|ocean|sakura|star|id7|id7live) [ -s $D/libmapplayer-m.so ] || { echo "FAIL: libmapplayer-m.so is not installed"; exit 1; }; echo $1 > $D/mframe ;;
+    m|msport|toro|id8|gold|pearl|neon|aurora|ambient|ocean|sakura|star|id7|id7live|id7cockpit) [ -s $D/libmapplayer-m.so ] || { echo "FAIL: libmapplayer-m.so is not installed"; exit 1; }; echo $1 > $D/mframe ;;
     off) rm -f $D/mframe ;;
     *) exit 2 ;;
   esac
@@ -89,5 +89,5 @@ case "$1" in
   boot) svc_boot ;;
   stop) svc_stop ;;
   live) ( export MAP_MODE=live; LD_PRELOAD=$D/libmapplayer-m.so exec /bin/cat < /dev/null ) 2>&1 | grep LIVE_CHECK ;;  # read-only: speed and rpm readable?
-  *) echo "usage: $0 start [minutes] | stop | mframe m|msport|...|id7|id7live|off | live"; exit 2 ;;
+  *) echo "usage: $0 start [minutes] | stop | mframe m|msport|...|id7|id7live|id7cockpit|off | live"; exit 2 ;;
 esac

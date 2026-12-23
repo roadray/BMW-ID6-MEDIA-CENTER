@@ -16,6 +16,7 @@
 #ifdef NBT_M_FRAME  // added for this repository: the moving ID7 frame (src/ours/live.hpp)
 #include "../../../ours/m_frame.hpp"
 #include "../../../ours/live.hpp"
+#include "../../../ours/cockpit.hpp"
 #endif
 
 using namespace aa_cluster;
@@ -30,7 +31,7 @@ struct Player {
     unsigned number, epoch, last_present;
 #ifdef NBT_M_FRAME
     live::Bars bars;
-    bool moving;
+    bool moving, cockpit_on, new_picture;
 #endif
     uint8_t pixels[nbt::cluster::VideoProfile::ContentWidth *
                    nbt::cluster::VideoProfile::ContentHeight * 4];
@@ -39,8 +40,9 @@ struct Player {
         : output{}, control{-1, -1, -1, 0, 1, 0, 0}, active(false), marked(false), cancelled(false),
           presenting(false), have_picture(false), number(0), epoch(0), last_present(0) {
 #ifdef NBT_M_FRAME
-        bars.left = bars.right = -1; bars.drawn = 0;
-        moving = m_frame::is_live();
+        bars.left = bars.right = bars.kph = bars.rpm = -1; bars.drawn = 0;
+        cockpit_on = m_frame::is_cockpit(); new_picture = false;
+        moving = m_frame::is_live() || cockpit_on;
 #endif
     }
 
@@ -71,7 +73,10 @@ struct Player {
         const bool switched = !output.posts || output.metadata_profile != profile;
         output.metadata_profile = profile;
 #ifdef NBT_M_FRAME
-        if (moving) m_frame::paint_live(pixels, Profile::ContentWidth, Profile::ContentHeight, bars.left, bars.right);
+        if (cockpit_on)  // not on the HUD: its picture is sampled from the whole map
+            cockpit::paint(pixels, Profile::ContentWidth, Profile::ContentHeight, new_picture, !hud, bars.left, bars.right, bars.kph, bars.rpm);
+        else if (moving) m_frame::paint_live(pixels, Profile::ContentWidth, Profile::ContentHeight, bars.left, bars.right);
+        new_picture = false;
 #endif
         const unsigned began = millis();
         if (!output.present(pixels, (0x5678u + number) & 65535, false)) {
@@ -260,6 +265,9 @@ struct Player {
 
     bool decoded_picture(uint64_t pts) {
         have_picture = true;
+#ifdef NBT_M_FRAME
+        new_picture = true;
+#endif
         if (!active) {
             if (!control.connect_sink()) return false;
             active = true;

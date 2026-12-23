@@ -8,6 +8,10 @@ echo "  built with: ${A:=clang++ -fsanitize=undefined -fsanitize-trap=undefined}
 $A -std=gnu++11 -Wall -Werror -g -DNBT_FRAME_TEST -Isrc tests/live_host.cpp -o "$T/h" -lpthread || exit 1
 chk "gateway told from other control units" "$("$T/h" tags)" 1000
 chk "drawing: map untouched, bar rises with the value" "$("$T/h" paint ${PPM:-})" "map 0 past 0 rising 1 zero 0 full 1"
+for v in "0 0" "88 2400" "176 5600" "250 7000" "255 16383" "-1 -1"; do
+  chk "cockpit $v: middle of the map free, repeatable, HUD map whole" "$("$T/h" cockpit $v "$T/c-${v% *}.ppm")" "middle 0 past 0 alpha 0 repeat 1 hud 1"
+done
+chk "cockpit pictures differ with the values" "$(sha256sum "$T"/c-*.ppm | cut -c1-64 | sort -u | wc -l)" 6
 modes="normal chatty silent refuse garbage stops drops"
 for m in $modes; do python3 -I tests/fake_gateway.py $m "$T/$m.port" "$T/$m.log" & done; sleep 0.7
 runs=

@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; set -e
 N="m msport toro id8 gold pearl neon aurora ambient ocean sakura star id7 id7live"
 clang++ -std=gnu++11 -Wall -Werror -fsanitize=undefined -fsanitize-trap=undefined -DNBT_FRAME_TEST -DNBT_CLUSTER_VIDEO -DNBT_CLUSTER_PROFILE_G30 -DNBT_M_FRAME -Isrc/aad tests/m_frame_host.cpp -o "$T/h"
 for m in $N; do MAP_FRAME=$m "$T/h" "$T/$m.ppm" > /dev/null; done
+clang++ -std=gnu++11 -DNBT_FRAME_TEST -Isrc tests/live_host.cpp -o "$T/c" -lpthread; "$T/c" sheet "$T/sheet"
 python3 -I - "$T" $N <<'PY'
 import sys, zlib, struct, base64, re
 T, names, W, H = sys.argv[1], sys.argv[2:], 620, 313
@@ -24,5 +25,15 @@ for k in range(0, len(pics), 7):
 open('docs/images/frames-test.png', 'wb').write(png(out))
 f = 'docs/mockups/cluster-frames.html'; s = open(f, newline='', encoding='utf-8').read()
 s, n = re.subn(r"const BARS = '[^']*'", "const BARS = 'data:image/png;base64," + base64.b64encode(bars).decode() + "'", s)
+assert n == 1
+raw = open(f'{T}/sheet', 'rb').read(); rows = []  # weighted BGRA to plain RGBA
+for y in range(len(raw) // 1344):
+    r = bytearray()
+    for i in range(y * 1344, (y + 1) * 1344, 4):
+        b, g, q, a = raw[i:i + 4]; r += bytes(min(255, v * 255 // a) if a else 0 for v in (q, g, b)) + bytes([a])
+    rows.append(bytes(r))
+sheet = (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 336, len(rows), 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(b''.join(b'\0' + r for r in rows), 9)) + chunk(b'IEND', b''))
+open('windows/cockpit.png', 'wb').write(sheet)
+s, n = re.subn(r"const COCKPIT = '[^']*'", "const COCKPIT = 'data:image/png;base64," + base64.b64encode(sheet).decode() + "'", s)
 assert n == 1; open(f, 'w', newline='', encoding='utf-8').write(s)
 PY

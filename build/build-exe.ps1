@@ -17,7 +17,7 @@ try {
 "@
     New-Item -ItemType Directory -Force dist | Out-Null
     & "$fw\csc.exe" /nologo /target:winexe /platform:anycpu /optimize+ /warn:4 /codepage:65001 "/out:dist\BMW-ID6-MEDIA-CENTER.exe" `
-        /win32manifest:windows\app.manifest /win32icon:windows\app.ico "/resource:$tmp\payload.zip,payload.zip" "/resource:windows\frames.png,frames.png" `
+        /win32manifest:windows\app.manifest /win32icon:windows\app.ico "/resource:$tmp\payload.zip,payload.zip" "/resource:windows\frames.png,frames.png" "/resource:windows\cockpit.png,cockpit.png" `
         /r:System.Windows.Forms.dll /r:System.Drawing.dll "/r:$fw\System.IO.Compression.dll" windows\Program.cs windows\VirtualCar.cs "$tmp\Version.cs"
     if ($LASTEXITCODE) { throw 'compile failed' }
     Get-Item dist\BMW-ID6-MEDIA-CENTER.exe | Select-Object Name, Length

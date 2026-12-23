@@ -203,6 +203,7 @@ inline bool start() {
 struct Bars {
     int left, right;  // road speed, engine speed
     uint32_t drawn;
+    int kph, rpm;       // the values themselves, -1: none; rpm in steps of 100
     static int follow(int shown, int value, int top) {
         if (value < 0) return -1;
         const int goal = value >= top ? 256 : value * 256 / top;
@@ -214,8 +215,9 @@ struct Bars {
     bool due(uint32_t now) {
         if (now - drawn < 100) return false;
         const int l = follow(left, shared().kph.get(now), TopKph), r = follow(right, shared().rpm.get(now), TopRpm);
-        if (l == left && r == right) return false;
-        left = l; right = r; drawn = now;
+        const int speed = shared().kph.get(now), raw = shared().rpm.get(now), revs = raw < 0 ? -1 : (raw + 50) / 100 * 100;
+        if (l == left && r == right && speed == kph && revs == rpm) return false;
+        left = l; right = r; kph = speed; rpm = revs; drawn = now;
         return true;
     }
 };
