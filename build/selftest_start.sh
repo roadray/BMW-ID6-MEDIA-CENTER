@@ -16,4 +16,17 @@ run '2\nno\n0\n' '실차 시험 기록이 없습니다' 0; chk "untried files: w
 run '2\nYES\n0\n' ok 0 1;       chk "failed install is not called done" "$(grep -c '설치 과정이 끝났습니다' "$T/out")$(grep -c '끝까지 되지' "$T/out")" 01
 run '3\n0\n' ok 0;              chk "3: uninstall" "$ran" "REMOVE "
 run '9\n' ok 0;                 chk "wrong number, then end of input: nothing run" "$ran" ""
+printf 'echo DIAG >> ran\n' > "$T/diagnose.sh"; run '4\n0\n' ok 0; chk "4: map app check" "$ran" "DIAG "
+# diagnose.sh with the real maptool.sh on a fake unit
+K=$T/k; U=$T/unit; mkdir -p "$K/build" "$U/dev/shmem"; cp "$R/diagnose.sh" "$R/maptool.sh" "$R/VERSION" "$K/"; L=$U/dev/shmem/cpmap.log; export MAPTOOL_TEST_ROOT=$U
+d() { printf "$1" | sh "$K/diagnose.sh" > "$T/out" 2>&1; }
+d ''; chk "no log: told to install first" "$(grep -c '^결과: 지도 기능의 기록이 없습니다' "$T/out")" 1
+base='cpmap: map row is ON (map)\ncpmap: stream 111 connected after 900 ms\ncpmap: suggestUI for the cluster (maps:/car/instrumentcluster/map) at 1 ms: acknowledged, showUI follows\n'
+printf "$base" > "$L"; d '앱\n\ny\n\n'; chk "map seen" "$(grep -c '^결과: 앱 - 지도가 나옵니다' "$T/out")" 1
+d '앱\n\nn\n\n'; chk "signal but not seen" "$(grep -c '^결과: 앱 - 지도 신호는 있지만' "$T/out")" 1
+printf "${base}cpmap: suggestUI with no URLs at 5 ms: the iPhone withdrew the cluster map (arrows take over)\n" > "$L"
+d '앱\n\nn\n\n'; chk "app sends no map" "$(grep -c '^결과: 앱 - 지도가 나오지 않음' "$T/out")" 1
+printf "${base}cpmap: map row is OFF (arrows)\n" > "$L"; d '앱\n\nn\n\n'; chk "menu row off" "$(grep -c '메뉴가 꺼져' "$T/out")" 1
+printf 'cpmap: map row is ON (map)\n' > "$L"; d '앱\n\nn\n\n'; chk "no cluster stream" "$(grep -c '연결이 만들어지지 않았습니다' "$T/out")" 1
+printf "${base}cpmap: SETUP request: name=SECRET\n" > "$L"; d '앱\n\nn\n\n'; chk "other log lines are not copied" "$(grep -c SECRET "$K/logs/map-apps.txt")" 0
 echo "RESULT: $pass passed, $fail failed"; [ $fail = 0 ]

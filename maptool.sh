@@ -376,6 +376,9 @@ case "$ACTION" in
         if [ "$FW_CONN" = "$CONN_SHA" ]; then say "  Connectivity: the tested build"
         else say "  Connectivity $FW_CONN: another build, complete program: accepted, not tried in a car yet"; fi ;;
     fetch-check) fw_fetch ;;
+    map-log)  # read-only: only the hook's lines about the cluster map (no destinations, no street names)
+        connect
+        r "if [ -f ${MAPTOOL_TEST_ROOT:-}/dev/shmem/cpmap.log ]; then grep -E 'map row is|suggestUI|stream 111 (set up|connected|finished)|cluster map (not )?available' ${MAPTOOL_TEST_ROOT:-}/dev/shmem/cpmap.log; else echo NO_MAP_LOG; fi" ;;
     livelog)  # live system log while the iPhone (re)connects: shows what the head unit and the iPhone agree on
         connect
         D=$(cat "$P/carfiles/LATEST" 2>/dev/null); [ -d "$D" ] || D="$P/carfiles/$TS"; mkdir -p "$D"

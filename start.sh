@@ -1,5 +1,5 @@
 #!/bin/sh
-# start.sh - 한글 시작 메뉴: 검사(check.sh), 검사 후 설치(install.sh), 제거(uninstall.sh). 비밀번호는 한 번만 묻고 저장하지 않는다.
+# start.sh - 한글 시작 메뉴: 검사(check.sh), 검사 후 설치(install.sh), 제거(uninstall.sh), 지도 앱 진단(diagnose.sh). 비밀번호는 한 번만 묻고 저장하지 않는다.
 cd "$(dirname "$0")" || exit 1
 
 connect_info() {  # 헤드유닛 주소와 비밀번호를 준비한다
@@ -54,6 +54,7 @@ while :; do
     echo "  1. 검사만 하기 (차에는 쓰지 않음)"
     echo "  2. 검사한 뒤 설치하기"
     echo "  3. 제거하고 원래대로 되돌리기"
+    echo "  4. 지도 앱 진단 (티맵, 네이버지도, 카카오내비 등. 설치한 뒤 사용)"
     echo "  0. 끝내기"
     printf '번호를 입력하세요: '
     read -r n || exit 0
@@ -62,7 +63,8 @@ while :; do
         1) do_check ;;
         2) do_install ;;
         3) do_remove ;;
+        4) connect_info && { sh diagnose.sh; [ $? = 2 ] && HU_PASSWORD=; } ;;
         0) exit 0 ;;
-        *) echo "0, 1, 2, 3 가운데 하나를 입력하세요." ;;
+        *) echo "0, 1, 2, 3, 4 가운데 하나를 입력하세요." ;;
     esac
 done
