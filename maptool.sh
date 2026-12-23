@@ -331,6 +331,39 @@ visit2_uninstall() {
     say "  hook off from the next restart; files stay in $UD until 'remove'."
 }
 
+# ---- restore: the car's own boot script kept on this computer, and the check that nothing of ours is left ------------------
+ORIG_COPY="$P/carfiles/original/start_screen.sh"
+ST1NG_MARK='CarPlayMenu boot hook'
+save_original() {  # read-only on the unit; only while neither boot line is in the file, so it is the car's own
+    connect
+    t=$(mktemp); r "cat $SS" > "$t"
+    if [ ! -s "$t" ]; then say "  $SS could not be read: no copy kept"
+    elif grep -qF -e "$MARK" -e "$ST1NG_MARK" "$t"; then say "  already installed once: the copy of the original boot script stays as it is"
+    else mkdir -p "$(dirname "$ORIG_COPY")" && cp "$t" "$ORIG_COPY" && say "  the original boot script is kept in ${ORIG_COPY#$P/}"; fi
+    rm -f "$t"
+}
+restore_check() {  # read-only; RESTORE_CLEAN (exit 0) or RESTORE_LEFT (exit 1)
+    connect
+    n=0; left() { say "  남아 있음: $*"; n=$((n + 1)); }
+    t=$(mktemp); r "cat $SS" > "$t"; [ -s "$t" ] || { rm -f "$t"; die "cannot read $SS"; }
+    grep -qF "$MARK" "$t" && left "지도 시작 줄 ($SS)"
+    grep -qF "$ST1NG_MARK" "$t" && left "화살표 시작 줄 ($SS)"
+    r "[ -e $PL ]" && left "화살표 프로그램 ($PL)"
+    r "[ -e $CM ]" && left "설정 ($CM)"
+    r "[ -e $UD ]" && left "지도 프로그램 ($UD)"
+    linked && left "CarPlay 연결 (헤드유닛을 다시 시작하면 없어집니다)"
+    if [ $n = 0 ] && [ -f "$ORIG_COPY" ]; then
+        if cmp -s "$t" "$ORIG_COPY"; then say "  시작 파일이 설치 전과 똑같습니다"
+        else left "시작 파일이 설치 전에 저장한 것과 다릅니다 ($SS)"; fi
+    fi
+    rm -f "$t"
+    [ $n = 0 ] && { say "RESTORE_CLEAN"; return 0; }
+    say "RESTORE_LEFT"; return 1
+}
+linked() {  # a program of the car still replaced by one of ours (RAM links, gone after a restart)
+    r "ls -l $R0/opt/conn/bin/Connectivity $R0/opt/conn/bin/carplay/mm-ipod 2>/dev/null" | grep -qE -e '-> .*(mapproject|carplaymenu)'
+}
+
 # ---- update: the newest hook + settings + player service + st1ng menu/arrow files, in one verified step -------------------
 # The st1ng files are replaced only while st1ng's originals are safe in $UD/st1ng-backup (made by switch-install), and with
 # the variant (full / HUD-only menu) that matches those originals. switch-revert puts the originals back as before.
@@ -425,10 +458,15 @@ case "$ACTION" in
         say "  captured $(wc -l < "$D/livelog-$TS.txt") lines; CarPlay lines: $(grep -ciE 'carplay|airplay|iap|screen|stream' "$D/livelog-$TS.txt")" ;;
     switch-install) switch_install ;;
     switch-revert) switch_revert ;;
+    save-original) save_original ;;
+    restore-check) restore_check ;;
+    arrows-left)  # read-only: exit 0 while the arrow program or its boot line is still there
+        connect; r "[ -e $PL ] || grep -qF '$ST1NG_MARK' $SS" ;;
     remove)
         connect
         r "[ -f $UD/st1ng-backup/libCarPlayMenu.so ]" && die "the map switch is installed - run 'switch-revert' first (keeps st1ng's originals safe)"
         r "grep -qF '$MARK' $SS" && die "the visit-2 boot line is installed - run 'visit2-uninstall' first"
+        linked && die "the head unit still runs through our files: restart it first (hold the volume knob ~30 s), then again"
         r "[ -f $UD/maptest-unit.sh ] && ksh $UD/maptest-unit.sh cleanup; rm -rf $UD; ls $UD 2>/dev/null || echo 'MAPTEST_REMOVED: car is as before'" | tee -a "$LOG" ;;
     visit1)
         collect

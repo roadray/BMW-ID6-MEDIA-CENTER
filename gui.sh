@@ -1,6 +1,6 @@
 #!/bin/sh
 # gui.sh - 창 프로그램(BMW-ID6-MEDIA-CENTER.exe)이 WSL에서 실행하는 다리 역할. 첫 줄 입력이 비밀번호다 (명령줄과 파일에는 남기지 않는다).
-# 사용: gui.sh prep | check | fetch | install | remove | diagnose | frame <m|id8|toro|off> | show <map|both|turns|g30|org>
+# 사용: gui.sh prep | check | fetch | install | remove | verify | diagnose | frame <m|id8|toro|off> | show <map|both|turns|g30|org>
 # 끝값: 0 성공, 1 실패/지원 안 함, 2 헤드유닛에 접속하지 못함
 cd "$(dirname "$0")" || exit 1
 action=${1:-}
@@ -22,10 +22,17 @@ case "$action" in
         sh check.sh < /dev/null; rc=$?
         [ $rc = 0 ] || { echo "설치하지 않았습니다. 차는 그대로입니다."; exit $rc; }
         if sh install.sh < /dev/null; then echo "결과: 설치 과정이 끝났습니다. iPhone을 연결하고 지도가 나오는지 확인하세요."
-        else echo "결과: 설치가 끝까지 되지 않았습니다. 로그를 보관하고, 되돌리려면 제거를 누르세요."; exit 1; fi ;;
+        else echo "결과: 설치가 끝까지 되지 않았습니다. 로그를 보관하고, 되돌리려면 [원래대로 복구]를 누르세요."; exit 1; fi ;;
     remove)
-        if sh uninstall.sh --yes < /dev/null; then echo "결과: 제거했습니다."
-        else echo "결과: 제거가 끝까지 되지 않았습니다. 로그를 보관하세요."; exit 1; fi ;;
+        if sh uninstall.sh --yes < /dev/null; then echo "결과: 원래대로 복구했습니다. 설치한 내용이 남아 있지 않은 것을 확인했습니다."
+        else echo "결과: 복구가 끝까지 되지 않았습니다. 헤드유닛이 켜진 뒤 [원래대로 복구]를 한 번 더 누르세요."; exit 1; fi ;;
+    verify)
+        o=$(sh maptool.sh restore-check 2>&1 < /dev/null); echo "$o"
+        case "$o" in
+            *RESTORE_CLEAN*) echo "결과: 원래 상태입니다. 설치한 내용이 남아 있지 않습니다." ;;
+            *RESTORE_LEFT*) echo "결과: 설치한 내용이 남아 있습니다. 되돌리려면 [원래대로 복구]를 누르세요."; exit 1 ;;
+            *) echo "결과: 접속하지 못했습니다. 비밀번호와 연결을 확인하세요."; exit 2 ;;
+        esac ;;
     diagnose) DIAGNOSE_APPEND=1 sh diagnose.sh ;;
     frame)
         case "${2:-}" in m|id8|toro|off) ;; *) exit 1 ;; esac

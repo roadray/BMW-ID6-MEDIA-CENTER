@@ -45,7 +45,8 @@ do_install() {
 do_remove() {
     connect_info || return 1
     echo "설치한 내용을 제거하고 헤드유닛을 다시 시작합니다. 다음 질문에 YES 를 입력하면 진행합니다."
-    sh uninstall.sh || { echo "제거가 끝까지 되지 않았습니다. 위 화면을 찍어 두세요."; return 1; }
+    if sh uninstall.sh; then echo "끝났습니다. 원래 상태인지 다시 보려면 7번을 실행하세요."
+    else echo "복구가 끝까지 되지 않았습니다. 헤드유닛이 켜진 뒤 3번을 한 번 더 실행하세요."; return 1; fi
 }
 
 do_mframe() {
@@ -77,10 +78,11 @@ while :; do
     echo "==== BMW ID6 MEDIA CENTER $(cat VERSION) ===="
     echo "  1. 검사만 하기 (차에는 쓰지 않음)"
     echo "  2. 검사한 뒤 설치하기"
-    echo "  3. 제거하고 원래대로 되돌리기"
+    echo "  3. 원래대로 복구하기 (설치한 내용 모두 제거)"
     echo "  4. 지도 앱 진단 (티맵, 네이버지도, 카카오내비 등. 설치한 뒤 사용)"
     echo "  5. 지도 테두리 고르기 (M, ID8, Toro, 끄기. 설치한 뒤 사용)"
     echo "  6. HUD 표시 고르기 (지도, 회전 안내. 설치한 뒤 사용)"
+    echo "  7. 복구 확인 (원래 상태인지 보기. 차에는 쓰지 않음)"
     echo "  0. 끝내기"
     printf '번호를 입력하세요: '
     read -r n || exit 0
@@ -92,7 +94,8 @@ while :; do
         4) connect_info && { sh diagnose.sh; [ $? = 2 ] && HU_PASSWORD=; } ;;
         5) do_mframe ;;
         6) do_show ;;
+        7) connect_info && printf '%s\n' "${HU_PASSWORD:-}" | sh gui.sh verify ;;
         0) exit 0 ;;
-        *) echo "0, 1, 2, 3, 4, 5, 6 가운데 하나를 입력하세요." ;;
+        *) echo "0, 1, 2, 3, 4, 5, 6, 7 가운데 하나를 입력하세요." ;;
     esac
 done

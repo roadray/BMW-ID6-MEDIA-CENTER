@@ -4,7 +4,8 @@
 #   2. the map hook's boot line out of /bin/start_screen.sh (maptool.sh visit2-uninstall: verified, byte-identical restore)
 #   3. st1ng's CarPlay Advanced uninstalled with its own installer (restores what it backed up) - unless --keep-arrows
 #   4. restart of the head unit (Connectivity starts from the original again)
-#   5. our folder /fs/sda1/mapproject deleted (maptool.sh remove)
+#   5. our folder /fs/sda1/mapproject deleted (maptool.sh remove), then a read-only check that nothing is left
+# Safe to run again after an interruption: every step first looks at what is there.
 # Usage: sh uninstall.sh [--host root@<ip>] [--keep-arrows] [--yes]
 #   --keep-arrows  remove only the map; keep st1ng's CarPlay Advanced (arrows) with this repo's menu
 set -eu
@@ -17,7 +18,7 @@ while [ $# -gt 0 ]; do
         --host) HOST=$2; shift ;;
         --keep-arrows) KEEP=1 ;;
         --yes) YES=1 ;;   # already confirmed (the Windows program asks in its own window)
-        -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
         *) echo "unknown option: $1"; exit 2 ;;
     esac
     shift
@@ -40,20 +41,27 @@ echo "=== 1/5 st1ng's original menu and arrows back (if this repo's switch packa
 sh maptool.sh switch-revert || true
 echo "=== 2/5 map hook boot line"
 sh maptool.sh visit2-uninstall
+ARROWS=1
 if [ "$KEEP" = 0 ]; then
     echo "=== 3/5 st1ng's CarPlay Advanced, then 4/5 restart (st1ng's installer restarts the unit: its restart helper is gone after)"
-    (cd st1ng && sh carplay-advanced.sh uninstall --host "$HOST" --yes --restart-hmi) \
-        || echo "If the head unit did not restart: hold the volume knob ~30 s, then run: sh maptool.sh remove"
+    (cd st1ng && sh carplay-advanced.sh uninstall --host "$HOST" --yes --restart-hmi) || ARROWS=0
 else
     echo "=== 4/5 restart"
-    sh maptool.sh visit2-reboot || echo "Restart the head unit by hand (hold the volume knob ~30 s), then run: sh maptool.sh remove"
+    sh maptool.sh visit2-reboot || echo "Restart the head unit by hand (hold the volume knob ~30 s), then run this again."
 fi
-sleep 40
+sleep "${RESTORE_WAIT:-40}"
 tries=0
 until sh maptool.sh status > /dev/null 2>&1; do
-    tries=$((tries + 1)); [ $tries -lt 30 ] || { echo "Head unit not back: when it is, run: sh maptool.sh remove"; exit 1; }
-    sleep 10
+    tries=$((tries + 1)); [ $tries -lt 30 ] || { echo "The head unit did not come back. When it is on again, run this once more: it goes on where it stopped."; exit 1; }
+    sleep "${RESTORE_POLL:-10}"
 done
+if [ "$KEEP" = 0 ] && sh maptool.sh arrows-left; then ARROWS=0; else ARROWS=1; fi   # what is there counts, not the exit code
+if [ "$ARROWS" = 0 ]; then
+    echo "The arrows were not removed. Our folder with the backups stays on the head unit. Run this once more."; exit 1
+fi
 echo "=== 5/5 our folder on the head unit"
-sh maptool.sh remove
-echo "Uninstalled."
+sh maptool.sh remove || exit 1
+[ "$KEEP" = 0 ] || { echo "The map is removed, the arrows stay."; exit 0; }
+echo "=== check: is everything as before the install?"
+sh maptool.sh restore-check || { echo "Something is left (see above). Run this once more."; exit 1; }
+echo "Uninstalled and checked."

@@ -14,6 +14,10 @@ CRC=2 run install;    chk "install: no connection" "$rc $ran" '2 CHECK p w$1 '
 run install;          chk "install: after the check" "$rc $ran" '0 CHECK p w$1 INSTALL '
 IRC=1 run install;    chk "install: failure is reported" "$rc $(grep -c '끝까지 되지' "$T/out")$(grep -c '과정이 끝났' "$T/out")" "1 10"
 run remove;           chk "remove: confirmed in the window" "$rc $ran" "0 REMOVE --yes "
+printf 'echo RESTORE_CLEAN\n' > "$T/maptool.sh"; run verify; chk "verify: clean" "$rc $(grep -c '원래 상태입니다' "$T/out")" "0 1"
+printf 'echo RESTORE_LEFT; exit 1\n' > "$T/maptool.sh"; run verify; chk "verify: something left" "$rc $(grep -c '남아 있습니다' "$T/out")" "1 1"
+printf 'echo "STOPPED: cannot connect"; exit 1\n' > "$T/maptool.sh"; run verify; chk "verify: no connection is not called clean" "$rc $(grep -c '접속하지 못' "$T/out")" "2 1"
+printf 'echo "MAPTOOL $1" >> ran; echo "MFRAME_${1#mframe-} SHOW_${1#show-} NAV_${1#nav-}"\n' > "$T/maptool.sh"
 run diagnose;         chk "diagnose: gets the app name" "$rc $ran" "0 DIAG 티맵 "
 run frame id8;        chk "frame: design" "$rc $ran" "0 MAPTOOL mframe-id8 "
 run frame 'x;id';     chk "frame: unknown design refused" "$rc $ran" "1 "

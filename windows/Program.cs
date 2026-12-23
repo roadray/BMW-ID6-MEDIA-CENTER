@@ -73,8 +73,8 @@ class MainForm : Form {
         Font = new Font("Malgun Gothic", 10F);
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(900, 680);
-        MinimumSize = new Size(760, 690);
+        ClientSize = new Size(900, 720);
+        MinimumSize = new Size(760, 740);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.White; ForeColor = Ink;
 
@@ -102,7 +102,8 @@ class MainForm : Form {
         left.Controls.Add(MakeButton("4. 지도 앱 진단", delegate { Diagnose(); }));
         left.Controls.Add(MakeChoice("HUD · 계기판 표시", show, ShowNames, i => "show " + ShowIds[i]));
         left.Controls.Add(MakeChoice("계기판 지도 테두리", frame, FrameNames, i => "frame " + FrameIds[i]));
-        left.Controls.Add(MakeButton("제거하고 원래대로", delegate { Remove(); }));
+        left.Controls.Add(MakeButton("원래대로 복구", delegate { Remove(); }));
+        left.Controls.Add(MakeButton("복구 확인 (읽기만 함)", delegate { if (HasPassword()) Start("verify", ""); }));
         left.Controls.Add(new Panel { Size = Size.Empty, Margin = Padding.Empty });  // takes the spare height
         page.Controls.Add(left, 0, 2); page.SetRowSpan(left, 2);
 
@@ -187,7 +188,7 @@ class MainForm : Form {
     }
     void Remove() {
         if (!HasPassword()) return;
-        if (Ask("설치한 화살표와 지도를 모두 제거하고 헤드유닛을 다시 시작합니다.\n\n지금 제거할까요?", MessageBoxIcon.Warning)) Start("remove", "");
+        if (Ask("설치한 화살표, 지도, 설정을 모두 지우고 헤드유닛을 다시 시작합니다.\n끝나면 원래 상태인지 확인합니다. 몇 분 걸립니다.\n\n주차했고, 시동이 켜져 있고, 기어가 P에 있나요?\n끝날 때까지 케이블을 뽑거나 시동을 끄지 마세요.\n\n지금 복구할까요?", MessageBoxIcon.Warning)) Start("remove", "");
     }
     void Diagnose() {
         if (!HasPassword()) return;

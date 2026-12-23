@@ -61,6 +61,8 @@ if [ "$DO_MAP" = 1 ] && ! sh maptool.sh firmware-ok; then
     exit 1
 fi
 
+[ "$DRY" = 1 ] || sh maptool.sh save-original || true   # for the check after a later uninstall
+
 # --- 1. arrows + menu ---------------------------------------------------------------------------------------------------------
 if [ "$DO_ARROWS" = 1 ]; then
     step "1/4 st1ng's CarPlay Advanced (HUD mode) with the map / zoom / turns rows and map-aware arrows"
