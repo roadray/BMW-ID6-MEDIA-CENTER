@@ -1,29 +1,46 @@
 # BMW ID6 MEDIA CENTER
 
-**Version:** 0.1.1  
-**Platform:** Windows 10/11 x64  
-**UI:** Python + PySide6
+iDrive 6(NBT Evo) G 시리즈 BMW에서 아이폰 CarPlay의 **길 안내 화살표와 지도**를 디지털 계기판과 HUD에 띄우는 프로그램입니다.
 
-Windows PC용 BMW G30 / NBT EVO / iDrive 6 보조 GUI 프로젝트입니다.
+[Klepic95/id6-g-series-hud-arrow-and-maps](https://github.com/Klepic95/id6-g-series-hud-arrow-and-maps)를 바탕으로 한 **비공식 개인 수정판**입니다. BMW, Apple과 관계가 없습니다. 원본 설명은 [README_EN.md](README_EN.md)에 있습니다.
 
-## Features
-- Korean PySide6 desktop GUI
-- Vehicle preparation checklist and activity log
-- External SSH client launcher (does not unlock SSH)
-- TCP port reachability check
-- Local backup of user-selected files
-- GitHub latest-release lookup
+> **이 수정판은 아직 실제 차에서 시험하지 않았습니다.** PC의 가짜 헤드유닛에서 설치 과정만 시험했습니다. 사용에 따른 책임은 사용자에게 있습니다.
 
-## Build
-1. Download and extract the latest repository ZIP.
-2. Run `build.bat` on Windows 10/11 x64.
-3. Output: `dist\BMW-ID6-MEDIA-CENTER.exe`
-4. Build logs: `build-logs\`
+## 원본과 다른 점
+- **검사를 먼저 합니다.** 지도를 설치할 수 없는 차에서는 아무것도 쓰지 않고 멈춥니다. 원본은 화살표를 먼저 설치한 뒤 검사합니다.
+- **`Connectivity` 파일이 달라도 설치할 수 있습니다.** 핵심 파일 `libconn_carplay.so`가 분석된 것과 같고 `Connectivity`가 온전한 프로그램일 때만입니다.
+- **설치 전 검사 도구** `check.cmd`를 추가했습니다. 읽기만 하며 결과를 한글로 알려 줍니다.
 
-The build script searches for a compatible 64-bit Python and can install a private Python 3.12 runtime inside the project folder if needed. It does not remove or modify the user's existing Python installation. Internet access is required for the first build.
+지도 기능 자체(`.so` 파일)는 원본 그대로입니다.
 
-## Safety scope
-This release does not perform ECU coding, flashing, SSH unlocking, firmware modification, or vehicle-network write operations. It does not include a Telegram licensing server or YouTube/OTT playback.
+## 지원 버전
+| 헤드유닛 버전 | 지도 | 근거 |
+|---|---|---|
+| ID5_2307 | 설치 가능 | 원작자가 2018년식 G30에서 시험 |
+| ID5_2403 | 설치 가능할 것으로 예상 | 핵심 파일이 같다는 신고 1건. 실차 시험 전 |
+| ID5_1703, 1803, 1903, 2103 | 지원 안 함 | 핵심 파일이 다름. 분석 필요 |
+| 그 밖의 버전 | 모름 | `check.cmd`로 확인 |
 
-## GitHub Actions
-Open **Actions → Windows Build** and download the artifact from a successful run.
+지도는 앱이 계기판용 지도를 보내 줄 때만 나옵니다. 원작자는 애플 지도와 구글 지도로 시험했습니다. 티맵, 네이버지도, 카카오내비의 지도는 확인되지 않았습니다.
+
+## 준비물
+- SSH가 열린 헤드유닛과 root 비밀번호 (이 프로그램은 SSH를 열어 주지 않습니다)
+- BMW ENET 케이블과 Windows 10/11 노트북
+- WSL(Ubuntu). 없으면 `install.cmd`가 설치를 안내합니다
+
+## 사용 순서
+주차하고 시동을 켠 뒤 기어를 P에 둡니다.
+
+1. **`check.cmd`**: 설치할 수 있는 차인지 검사합니다. 차를 바꾸지 않습니다. 노트북(WSL)에 필요한 도구가 없으면 노트북에는 설치합니다.
+2. **`install.cmd`**: 설치하고 헤드유닛을 다시 시작합니다. 바꾸는 파일은 먼저 백업합니다.
+3. iDrive의 **CarPlay Advanced Settings**에서 화살표와 지도를 켜고 끕니다.
+4. **`uninstall.cmd`**: 설치한 내용을 제거하고 원래대로 되돌립니다.
+
+CarPlay가 정상으로 시작하지 못한 부팅이 3번 이어지면 지도 기능은 스스로 꺼집니다.
+
+## 주의
+- 비밀번호, `logs/`, `carfiles/`를 인터넷에 올리지 마세요. 차에서 복사한 파일은 BMW의 저작물입니다.
+- 화면 설정은 주차 중에만 하세요.
+
+## 라이선스
+[PolyForm Noncommercial 1.0.0](LICENSE). **개인용·비상업용으로만** 쓸 수 있습니다. 출처와 필수 고지는 [NOTICE](NOTICE)에 있습니다.
