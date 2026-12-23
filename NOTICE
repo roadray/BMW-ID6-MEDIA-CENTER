@@ -20,7 +20,7 @@ tests that need files from a car fetch them with "sh maptool.sh collect" into ca
 This repository (roadray/BMW-ID6-MEDIA-CENTER) is a modified copy of https://github.com/Klepic95/id6-g-series-hud-arrow-and-maps
 (commit 3605727). Changes: install.sh checks the head unit before writing anything; maptool.sh accepts other complete Connectivity
 builds when libconn_carplay.so is the analysed one; new start.cmd, start.sh, diagnose.sh, check.cmd, check.sh, build/selftest_builds.sh, build/selftest_start.sh, Korean README.md;
-optional map frames M / ID8 / Toro (src/ours/m_frame.hpp, hardware_pixels.hpp, build/build.sh, car/mapsvc.sh, build/out/libmapplayer-m.so, its tests).
+optional map frames in twelve designs (src/ours/m_frame.hpp, hardware_pixels.hpp, build/build.sh, car/mapsvc.sh, build/out/libmapplayer-m.so, its tests).
 Windows program (windows/, gui.sh, build/build-exe.ps1, build/selftest_gui.sh, dist/), restore check (build/selftest_restore.sh), practice run without a car (virtual.sh, build/selftest_virtual.sh): it contains the files of this repository.
 
 * hudnav/ - route guidance for G-series clusters from the Korean 6WB build of nbtevo-carplay-advanced v2.3

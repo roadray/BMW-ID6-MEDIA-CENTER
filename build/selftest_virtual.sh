@@ -16,7 +16,7 @@ run ok map frame m;         chk "frame before the install: refused" "$rc" 1
 run ok map diagnose;        chk "diagnosis before the install: refused" "$rc" 1
 run ok map install;         chk "install, restart: map running" "$rc $st" "0 VSTATE arrows=1 running=1 map=1 turns=0 guide=1 nav=g30 frame=off"
 chk "both boot lines are in" "$(grep -c 'boot hook' "$U/bin/start_screen.sh")" 2
-for f in m id8 toro off; do run ok map frame $f; chk "frame $f" "$rc ${st##* }" "0 frame=$f"; done
+for f in m msport toro id8 gold pearl neon aurora ambient ocean sakura star off; do run ok map frame $f; chk "frame $f" "$rc ${st##* }" "0 frame=$f"; done
 run ok map show turns;      chk "turn guidance only" "$rc $(echo "$st" | cut -d' ' -f4,5)" "0 map=0 turns=0"
 run ok map show both;       chk "map and turns" "$rc $(echo "$st" | cut -d' ' -f4,5)" "0 map=1 turns=1"
 run ok map show org;        chk "original guidance" "$rc $(echo "$st" | cut -d' ' -f7)" "0 nav=org"

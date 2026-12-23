@@ -52,9 +52,13 @@ do_remove() {
 do_mframe() {
     connect_info || return 1
     echo "테두리는 계기판 지도 양옆에만 나옵니다."
-    printf '1 = M 삼색, 2 = ID8 구리색, 3 = Toro 주황, 0 = 끄기: '
+    echo "  레이싱   1 = M 리본   2 = M Sport 곡선   3 = Toro 불꽃"
+    echo "  럭셔리   4 = ID8 구리빛   5 = 골드 트위스트   6 = 진주"
+    echo "  빛     7 = 네온   8 = 오로라   9 = 앰비언트 조명"
+    echo "  자연    10 = 바다 물결   11 = 벚꽃   12 = 별밤"
+    printf '번호 (0 = 끄기): '
     read -r m
-    case "$m" in 1) m=m ;; 2) m=id8 ;; 3) m=toro ;; 0) m=off ;; *) echo "취소했습니다."; return 1 ;; esac
+    case "$m" in 1) m=m ;; 2) m=msport ;; 3) m=toro ;; 4) m=id8 ;; 5) m=gold ;; 6) m=pearl ;; 7) m=neon ;; 8) m=aurora ;; 9) m=ambient ;; 10) m=ocean ;; 11) m=sakura ;; 12) m=star ;; 0) m=off ;; *) echo "취소했습니다."; return 1 ;; esac
     o=$(sh maptool.sh mframe-$m 2>&1)
     case "$o" in
         *"MFRAME_$m"*) echo "바꿨습니다. 지도가 잠시 사라졌다가 다시 나올 수 있습니다." ;;
@@ -80,7 +84,7 @@ while :; do
     echo "  2. 검사한 뒤 설치하기"
     echo "  3. 원래대로 복구하기 (설치한 내용 모두 제거)"
     echo "  4. 지도 앱 진단 (티맵, 네이버지도, 카카오내비 등. 설치한 뒤 사용)"
-    echo "  5. 지도 테두리 고르기 (M, ID8, Toro, 끄기. 설치한 뒤 사용)"
+    echo "  5. 지도 테두리 고르기 (12종, 끄기. 설치한 뒤 사용)"
     echo "  6. HUD 표시 고르기 (지도, 회전 안내. 설치한 뒤 사용)"
     echo "  7. 복구 확인 (원래 상태인지 보기. 차에는 쓰지 않음)"
     echo "  0. 끝내기"

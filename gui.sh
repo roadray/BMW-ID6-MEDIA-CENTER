@@ -1,6 +1,6 @@
 #!/bin/sh
 # gui.sh - 창 프로그램(BMW-ID6-MEDIA-CENTER.exe)이 WSL에서 실행하는 다리 역할. 첫 줄 입력이 비밀번호다 (명령줄과 파일에는 남기지 않는다).
-# 사용: gui.sh prep | check | fetch | install | remove | verify | diagnose | frame <m|id8|toro|off> | show <map|both|turns|g30|org>
+# 사용: gui.sh prep | check | fetch | install | remove | verify | diagnose | frame <디자인 이름|off> | show <map|both|turns|g30|org>
 # 끝값: 0 성공, 1 실패/지원 안 함, 2 헤드유닛에 접속하지 못함
 cd "$(dirname "$0")" || exit 1
 action=${1:-}
@@ -36,7 +36,7 @@ case "$action" in
         esac ;;
     diagnose) DIAGNOSE_APPEND=1 sh diagnose.sh ;;
     frame)
-        case "${2:-}" in m|id8|toro|off) ;; *) exit 1 ;; esac
+        case "${2:-}" in m|msport|toro|id8|gold|pearl|neon|aurora|ambient|ocean|sakura|star|off) ;; *) exit 1 ;; esac
         o=$(sh maptool.sh "mframe-$2" 2>&1 < /dev/null)
         case "$o" in
             *"MFRAME_$2"*) echo "결과: 테두리를 바꿨습니다. 지도가 잠시 사라졌다가 다시 나올 수 있습니다." ;;

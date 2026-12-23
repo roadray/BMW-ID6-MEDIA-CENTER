@@ -24,7 +24,7 @@ inline bool pack_scaled_hardware_picture(const uint8_t* source, unsigned width, 
         memset(row, 0, P::ContentWidth * 4);
         memcpy(row + P::PaddingX * 4, source + y * stride, width * 4);
 #ifdef NBT_M_FRAME
-        m_frame::draw_row(row, P::ContentWidth, P::PaddingX, y, P::ContentHeight, m_frame::chosen());
+        m_frame::draw_row(row, P::ContentWidth, P::PaddingX, y, P::ContentHeight);
 #endif
         // Match the previous fit: both image and sidebars are fully opaque,
         // including when Screen returns a source format with a different alpha.

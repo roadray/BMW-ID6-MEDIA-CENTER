@@ -108,17 +108,13 @@ class VirtualCar : Form {
         g.FillPolygon(Brushes.White, new[] { new PointF(167, 158), new PointF(177, 182), new PointF(167, 176), new PointF(157, 182) });
         g.Restore(saved);
     }
-    static void Stripe(Graphics g, Color c, float x) {
-        using (var p = new Pen(c, 6)) g.DrawLine(p, x + 3, 125, x - 3, 321);
-    }
+    // the real pixels of src/ours/m_frame.hpp, drawn by build/make-frame-pictures.sh: both side bars (49 + 49 columns), one design below the other
+    static readonly Image FrameBars = Image.FromStream(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("frames.png"));
+    static readonly string[] FrameOrder = { "m", "msport", "toro", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star" };
     void Frames(Graphics g) {
-        Color[] c = Frame == "m" ? new[] { Color.FromArgb(129, 196, 255), Color.FromArgb(22, 88, 168), Color.FromArgb(231, 34, 46) }
-                  : Frame == "toro" ? new[] { Color.FromArgb(255, 176, 74), Color.FromArgb(255, 122, 0), Color.FromArgb(208, 32, 28) } : null;
-        if (c != null) for (int i = 0; i < 3; i++) { Stripe(g, c[i], 414 + i * 8); Stripe(g, c[i], 771 + i * 8); }
-        if (Frame == "id8") using (var p = new Pen(Color.FromArgb(201, 138, 92), 5) { LineJoin = LineJoin.Round }) {
-            g.DrawLines(p, new[] { new PointF(431, 127), new PointF(411, 160), new PointF(411, 286), new PointF(431, 319) });
-            g.DrawLines(p, new[] { new PointF(769, 127), new PointF(789, 160), new PointF(789, 286), new PointF(769, 319) });
-        }
+        int n = Array.IndexOf(FrameOrder, Frame); if (n < 0) return;
+        for (int side = 0; side < 2; side++)
+            g.DrawImage(FrameBars, new RectangleF(side == 0 ? 406 : 763, 125, 31, 196), new RectangleF(side * 49, n * 313, 49, 313), GraphicsUnit.Pixel);
     }
     static void Arrow(Graphics g, float x, float y, float k) {
         using (var p = new Pen(Color.White, 16 * k) { LineJoin = LineJoin.Miter }) g.DrawLines(p, new[] { new PointF(x - 26 * k, y + 50 * k), new PointF(x - 26 * k, y - 14 * k), new PointF(x + 18 * k, y - 14 * k) });
