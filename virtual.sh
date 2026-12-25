@@ -70,7 +70,8 @@ phone_log() {  # 가상 아이폰의 기록 (지도 앱 진단이 읽는다)
 has() { [ -e "$1" ] && echo 1 || echo 0; }
 state() {
     f=$(cat "$UD/mframe" 2>/dev/null) || f=
-    echo "VSTATE arrows=$(has "$PL/librghook.so") running=$(has "$U/opt/conn/bin/Connectivity") map=$(has "$CM/cluster_map") turns=$(has "$CM/cluster_turns") guide=$(has "$CM/hud_guidance") nav=$([ -e "$CM/kombi_g" ] && echo g30 || echo org) frame=${f:-off}"
+    h=$(cat "$UD/mhud" 2>/dev/null) || h=
+    echo "VSTATE arrows=$(has "$PL/librghook.so") running=$(has "$U/opt/conn/bin/Connectivity") map=$(has "$CM/cluster_map") turns=$(has "$CM/cluster_turns") guide=$(has "$CM/hud_guidance") nav=$([ -e "$CM/kombi_g" ] && echo g30 || echo org) hud=${h:-map} frame=${f:-off}"
 }
 
 stamp=$(cat ./*.sh VERSION car/* build/out/* hudnav/*.so st1ng/plugin/* | sha256sum)

@@ -5,6 +5,7 @@
 #include "ours/m_frame.hpp"
 #include "ours/live.hpp"
 #include "ours/cockpit.hpp"
+#include "ours/hud.hpp"
 static int gateway_answer(const char* text, uint8_t kind) {
     std::vector<uint8_t> r(6, 0); r[5] = kind; r.insert(r.end(), text, text + strlen(text)); return live::is_gateway(&r[0], int(r.size()));
 }
@@ -67,6 +68,20 @@ int main(int c, char** v) {
         std::vector<uint8_t> g(336 * 112 * 4, 0); const char* const all = "0123456789.-";
         for (int i = 0; i < 12; ++i) { const char t[2] = {all[i], 0}; cockpit::text(&g[0], 336, 112, t, 25 + i % 6 * 50, 28 + i / 6 * 56, cockpit::NumberUnit, cockpit::number_half(kind), 0xffffff, cockpit::lean(kind)); }
         fwrite(&g[0], 1, g.size(), f); }
+        fclose(f); return 0;
+    }
+    if (!strcmp(v[1], "hud")) {  // hud <id7|id8|bar> <kph> <rpm> <file>: over a grey map, in a wider buffer as on the unit
+        const int kph = atoi(v[3]), rpm = atoi(v[4]), stride = 800 * 4; const hud::Values now = {hud::kind_from(v[2]), live::Bars::follow(-1, kph, live::TopKph), live::Bars::follow(-1, rpm, live::TopRpm), kph, rpm};
+        std::vector<uint8_t> map(stride * 162, 0x55), p; for (size_t i = 3; i < map.size(); i += 4) map[i] = 255;
+        hud::values() = now; p = map; hud::paint(&p[stride], stride); const std::vector<uint8_t> first = p; p = map; hud::paint(&p[stride], stride);
+        unsigned outside = 0, kept = 0, clear = 0;
+        for (int y = 0; y < 162; ++y) for (int x = 0; x < 800; ++x) {
+            const bool same = !memcmp(&p[y * stride + x * 4], &map[y * stride + x * 4], 4);
+            if (y == 0 || y == 161 || x >= 277) outside += !same; else if (y <= hud::BarFrom) kept += same;
+            clear += p[y * stride + x * 4 + 3] != 255;
+        }
+        printf("outside %u clear %u repeat %d map %s\n", outside, clear, p == first, kept == 277u * hud::BarFrom ? "kept" : kept ? "partly" : "replaced");
+        FILE* f = fopen(v[5], "wb"); fprintf(f, "P6 277 160 255\n"); for (int y = 1; y < 161; ++y) for (int x = 0; x < 277; ++x) for (int c = 2; c >= 0; --c) fputc(p[y * stride + x * 4 + c], f);
         fclose(f); return 0;
     }
     // read <port> <milliseconds>: follow the gateway, print each change of the bars

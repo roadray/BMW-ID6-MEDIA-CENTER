@@ -17,6 +17,7 @@
 #include "../../../ours/m_frame.hpp"
 #include "../../../ours/live.hpp"
 #include "../../../ours/cockpit.hpp"
+#include "../../../ours/hud.hpp"
 #endif
 
 using namespace aa_cluster;
@@ -31,7 +32,7 @@ struct Player {
     unsigned number, epoch, last_present;
 #ifdef NBT_M_FRAME
     live::Bars bars;
-    bool moving, cockpit_on, new_picture;
+    bool moving, frame_moves, cockpit_on, new_picture;
     int cockpit_kind;
 #endif
     uint8_t pixels[nbt::cluster::VideoProfile::ContentWidth *
@@ -43,7 +44,9 @@ struct Player {
 #ifdef NBT_M_FRAME
         bars.left = bars.right = bars.kph = bars.rpm = -1; bars.drawn = 0;
         cockpit_kind = m_frame::cockpit_kind(); cockpit_on = cockpit_kind >= 0; new_picture = false;
-        moving = m_frame::is_live() || cockpit_on;
+        hud::values().kind = hud::kind_from(getenv("MAP_HUD"));
+        frame_moves = m_frame::is_live() || cockpit_on;
+        moving = frame_moves || hud::values().kind != hud::None;
 #endif
     }
 
@@ -76,8 +79,10 @@ struct Player {
 #ifdef NBT_M_FRAME
         if (cockpit_on)  // not on the HUD: its picture is sampled from the whole map
             cockpit::paint(pixels, Profile::ContentWidth, Profile::ContentHeight, new_picture, !hud, bars.left, bars.right, bars.kph, bars.rpm, cockpit_kind);
-        else if (moving) m_frame::paint_live(pixels, Profile::ContentWidth, Profile::ContentHeight, bars.left, bars.right);
+        else if (frame_moves) m_frame::paint_live(pixels, Profile::ContentWidth, Profile::ContentHeight, bars.left, bars.right);
         new_picture = false;
+        hud::Values& shown = hud::values();  // drawn by ScreenOutput::present into the HUD picture
+        shown.left = bars.left; shown.right = bars.right; shown.kph = bars.kph; shown.rpm = bars.rpm;
 #endif
         const unsigned began = millis();
         if (!output.present(pixels, (0x5678u + number) & 65535, false)) {
@@ -120,7 +125,8 @@ struct Player {
 #ifdef NBT_M_FRAME
         // The iPhone sends no picture while the map stands still: show the last one again with the new levels.
         // last_present keeps its value, so that this never delays a new map picture.
-        if (changed && presenting && have_picture && control.cluster_selected()) {
+        const bool moves = control.cluster_selected() ? frame_moves : control.selected_sink == Control::HudSink && hud::values().kind != hud::None;
+        if (changed && presenting && have_picture && moves) {
             const unsigned before = last_present;
             const bool ok = present_picture();
             last_present = before;

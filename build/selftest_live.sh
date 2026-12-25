@@ -12,6 +12,10 @@ for v in "0 0" "88 2400" "176 5600" "250 7000" "255 16383" "-1 -1"; do
   for k in 0 1; do chk "cockpit $((k + 7)), $v: middle of the map free, repeatable, HUD map whole" "$("$T/h" cockpit $v "$T/c$k-${v% *}.ppm" $k)" "middle 0 past 0 alpha 0 repeat 1 hud 1"; done
 done
 chk "cockpit pictures differ with the values" "$(sha256sum "$T"/c[01]-*.ppm | cut -c1-64 | sort -u | wc -l)" 12
+for v in "0 0" "88 2400" "250 7000" "255 16383" "-1 -1"; do for k in id7:replaced id8:replaced bar:kept; do
+  chk "HUD ${k%:*}, $v: inside its window, opaque, repeatable, map ${k#*:}" "$("$T/h" hud ${k%:*} $v "$T/u-${k%:*}-${v% *}.ppm")" "outside 0 clear 0 repeat 1 map ${k#*:}"
+done; done
+chk "HUD pictures differ with the values" "$(sha256sum "$T"/u-*-{0,88,250,-1}.ppm | cut -c1-64 | sort -u | wc -l)" 12
 modes="normal chatty silent refuse garbage stops drops"
 for m in $modes; do python3 -I tests/fake_gateway.py $m "$T/$m.port" "$T/$m.log" & done; sleep 0.7
 runs=

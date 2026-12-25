@@ -58,6 +58,7 @@ class VirtualCar : Form {
     }
     bool On(string key) { string v; return state.TryGetValue(key, out v) && v == "1"; }
     string Frame { get { string v; return state.TryGetValue("frame", out v) ? v : "off"; } }
+    int HudKind { get { string v; return state.TryGetValue("hud", out v) ? Array.IndexOf(HudOrder, v) : -1; } }
     bool Guides { get { return On("arrows") && On("guide"); } }
     bool ShowsMap { get { return Guides && On("running") && On("map") && phone.SelectedIndex == 0; } }
     bool HudOn { get { return hud.SelectedIndex == 0; } }
@@ -65,10 +66,10 @@ class VirtualCar : Form {
     void Redraw() {
         string t;
         if (!Guides) t = "설치 전: CarPlay 길 안내가 계기판과 HUD에 나오지 않습니다.";
-        else if (ShowsMap) t = (HudOn ? "지도가 HUD에 나옵니다. HUD 내비게이션 표시를 끄면 계기판으로 옮겨집니다." : "지도가 계기판에 나옵니다. 테두리는 계기판에서만 보입니다.");
+        else if (ShowsMap) t = (HudOn ? (HudKind == 0 || HudKind == 1 ? "HUD의 지도 칸에 속도와 RPM이 나옵니다." : HudKind == 2 ? "HUD에 지도와 RPM 막대가 나옵니다." : "지도가 HUD에 나옵니다.") + " HUD 내비게이션 표시를 끄면 계기판으로 옮겨집니다." : "지도가 계기판에 나옵니다. 테두리는 계기판에서만 보입니다.");
         else t = (On("map") ? "아이폰이 지도를 보내지 않아 회전 안내가 대신 나옵니다." : "회전 안내 (순정식): 화살표, 차선, 거리, 길 이름이 나옵니다.");
         note.Text = t + "\n그림은 예시입니다. 실제 차의 위치, 크기, 색은 다를 수 있고, 실제 앱이 지도를 보내는지는 알 수 없습니다.";
-        drive.Enabled = ShowsMap && !HudOn && (Frame == "id7live" || Frame == "id7cockpit" || Frame == "id8cockpit");
+        drive.Enabled = ShowsMap && (HudOn ? HudKind >= 0 : Frame == "id7live" || Frame == "id7cockpit" || Frame == "id8cockpit");
         if (!drive.Enabled) { kph = 60; rpm = 1650; ticks = 0; }
         view.Invalidate();
     }
@@ -89,7 +90,7 @@ class VirtualCar : Form {
         Word(g, "HUD (앞 유리)", 20, 474, 24, Color.FromArgb(200, 208, 218), false);
         Word(g, ((int)kph).ToString(), 420, 640, 76, Color.White, true); Word(g, "km/h", 420, 700, 24, Color.White, true);
         if (!HudOn) return;
-        if (ShowsMap) { Map(g, new RectangleF(540, 560, 267, 160)); if (On("turns")) Turn(g, 673, 530, 0.55f); }
+        if (ShowsMap) { if (HudKind != 0 && HudKind != 1) Map(g, new RectangleF(540, 560, 267, 160)); HudParts(g); if (On("turns")) Turn(g, 673, 530, 0.55f); }
         else if (Guides) Guidance(g, 690, 640, 0.9f);
     }
     static void Word(Graphics g, string text, float x, float y, float size, Color c, bool middle) {
@@ -121,6 +122,14 @@ class VirtualCar : Form {
     static readonly string[] FrameOrder = { "m", "msport", "toro", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star", "id7", "id7live" };
     // the real pixels of src/ours/cockpit.hpp, 738 rows for ID7, then for ID8: both instruments dark, both lit, then the characters 0-9 . - in cells of 50 x 56
     static readonly Image CockpitParts = Image.FromStream(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("cockpit.png"));
+    // the real pixels of src/ours/hud.hpp: one column for each kind, one row for every 4 km/h of the pretended drive (5 to 125)
+    static readonly Image HudPictures = Image.FromStream(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("hud.png"));
+    static readonly string[] HudOrder = { "id7", "id8", "bar" };
+    void HudParts(Graphics g) {
+        int kind = HudKind; if (kind < 0) return;
+        int row = Math.Max(0, Math.Min(30, (int)Math.Round((kph - 5) / 4))), skip = kind == 2 ? 138 : 0;  // the bar has only the lowest rows
+        g.DrawImage(HudPictures, new RectangleF(535, 560 + skip, 276, 159 - skip), new RectangleF(kind * 277, row * 160 + skip, 276, 159 - skip), GraphicsUnit.Pixel);  // one pixel less: nothing of the neighbour shines in
+    }
     void Cockpit(Graphics g, int kind) {
         const float k = 388f / 620; const int w = 168; int at0 = kind * 738;
         for (int side = 0; side < 2; side++) {

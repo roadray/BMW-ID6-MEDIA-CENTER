@@ -35,15 +35,16 @@ svc_start() {
   say "alias $ALIAS added; player service for $mins minutes"
   (
     while [ ! -f $D/svc_stop ]; do
-      # the M frame player only while the file "mframe" exists; if it ever crashes, back to the original player
+      # the M frame player only while the file "mframe" (cluster frame) or "mhud" (HUD instruments) exists; if it ever crashes, back to the original player
       so=$D/libmapplayer.so
-      [ -f $D/mframe ] && [ -s $D/libmapplayer-m.so ] && so=$D/libmapplayer-m.so
-      ( export MAP_MODE=service; export MAP_FRAME=$(cat $D/mframe 2>/dev/null); LD_PRELOAD=$so exec /bin/cat < /dev/null ) >> /dev/shmem/mapsvc.log 2>&1 &
+      { [ -f $D/mframe ] || [ -f $D/mhud ]; } && [ -s $D/libmapplayer-m.so ] && so=$D/libmapplayer-m.so
+      mf=$(cat $D/mframe 2>/dev/null)
+      ( export MAP_MODE=service; export MAP_FRAME=${mf:-off}; export MAP_HUD=$(cat $D/mhud 2>/dev/null); LD_PRELOAD=$so exec /bin/cat < /dev/null ) >> /dev/shmem/mapsvc.log 2>&1 &
       echo $! > $D/player.pid
       wait $!
       rc=$?
       if [ $rc -gt 128 ] && [ $so = $D/libmapplayer-m.so ] && [ ! -f $D/svc_stop ] && [ ! -f $D/mframe.switching ]; then
-        rm -f $D/mframe; echo "M frame player ended with $rc: M frame off, original player" >> /dev/shmem/mapsvc.log
+        rm -f $D/mframe $D/mhud; echo "M frame player ended with $rc: M frame and HUD instruments off, original player" >> /dev/shmem/mapsvc.log
       fi
       rm -f $D/mframe.switching
       sleep 1
@@ -79,15 +80,26 @@ svc_mframe() {  # a design of src/ours/m_frame.hpp, or off: the running player i
     off) rm -f $D/mframe ;;
     *) exit 2 ;;
   esac
-  if [ -f $D/player.pid ] && kill -0 $(cat $D/player.pid) 2>/dev/null; then echo 1 > $D/mframe.switching; kill -TERM $(cat $D/player.pid); fi
+  svc_switch
   echo "MFRAME_$1"
 }
+svc_mhud() {  # the HUD's map window (src/ours/hud.hpp): instruments, or the map with a rev bar; off: the map alone
+  case "$1" in
+    id7|id8|bar) [ -s $D/libmapplayer-m.so ] || { echo "FAIL: libmapplayer-m.so is not installed"; exit 1; }; echo $1 > $D/mhud ;;
+    off) rm -f $D/mhud ;;
+    *) exit 2 ;;
+  esac
+  svc_switch
+  echo "MHUD_$1"
+}
+svc_switch() { if [ -f $D/player.pid ] && kill -0 $(cat $D/player.pid) 2>/dev/null; then echo 1 > $D/mframe.switching; kill -TERM $(cat $D/player.pid); fi; }
 
 case "$1" in
   mframe) svc_mframe "$2" ;;
+  mhud) svc_mhud "$2" ;;
   start) svc_start "$2" ;;
   boot) svc_boot ;;
   stop) svc_stop ;;
   live) ( export MAP_MODE=live; LD_PRELOAD=$D/libmapplayer-m.so exec /bin/cat < /dev/null ) 2>&1 | grep LIVE_CHECK ;;  # read-only: speed and rpm readable?
-  *) echo "usage: $0 start [minutes] | stop | mframe m|msport|...|id7|id7live|id7cockpit|id8cockpit|off | live"; exit 2 ;;
+  *) echo "usage: $0 start [minutes] | stop | mframe m|msport|...|id7|id7live|id7cockpit|id8cockpit|off | mhud id7|id8|bar|off | live"; exit 2 ;;
 esac

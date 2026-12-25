@@ -7,6 +7,9 @@
 #include <stddef.h>
 #include <string.h>
 #include "native_metadata.hpp"
+#ifdef NBT_M_FRAME  // added for this repository: the instruments of the HUD picture
+#include "../../../../ours/hud.hpp"
+#endif
 #ifdef NBT_CLUSTER_HOST_TEST
 #include <qnx_api_stub.hpp>
 #else
@@ -301,6 +304,9 @@ struct ScreenOutput {
                 }
             }
         }
+#ifdef NBT_M_FRAME
+        if (hud) hud::paint((uint8_t*)memory + VideoProfile::ContentY * buffer_stride, buffer_stride);
+#endif
         // The reserved first row holds metadata followed by transparent zeros.
         // Profile geometry places the visible image below that row; all unused
         // backing pixels remain zero.

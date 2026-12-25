@@ -74,9 +74,10 @@ do_mframe() {
 do_show() {
     echo "HUD와 계기판에 무엇을 표시할지 고릅니다. HUD에 나오려면 차의 HUD 설정에서 내비게이션 표시를 켜 두세요."
     echo "1 = 지도, 2 = 지도 + 회전 안내, 3 = 회전 안내만 (순정 내비 방식)"
+    echo "HUD 지도 칸:  4 = ID7 속도·RPM (지도 대신)   5 = ID8 속도·RPM (지도 대신)   6 = 지도 + RPM 막대   7 = 지도만"
     printf '8 = 길 안내를 원본으로 되돌리기, 9 = G30용 길 안내 쓰기: '
     read -r m
-    case "$m" in 1) m=map ;; 2) m=both ;; 3) m=turns ;; 8) m=org ;; 9) m=g30 ;; *) echo "취소했습니다."; return 1 ;; esac
+    case "$m" in 1) m=map ;; 2) m=both ;; 3) m=turns ;; 4) m=hud7 ;; 5) m=hud8 ;; 6) m=hudbar ;; 7) m=hudmap ;; 8) m=org ;; 9) m=g30 ;; *) echo "취소했습니다."; return 1 ;; esac
     connect_info || return 1
     printf '%s\n' "${HU_PASSWORD:-}" | sh gui.sh show $m
 }
@@ -88,8 +89,8 @@ while :; do
     echo "  2. 검사한 뒤 설치하기"
     echo "  3. 원래대로 복구하기 (설치한 내용 모두 제거)"
     echo "  4. 지도 앱 진단 (티맵, 네이버지도, 카카오내비 등. 설치한 뒤 사용)"
-    echo "  5. 지도 테두리 고르기 (13종, 끄기. 설치한 뒤 사용)"
-    echo "  6. HUD 표시 고르기 (지도, 회전 안내. 설치한 뒤 사용)"
+    echo "  5. 지도 테두리 고르기 (16종, 끄기. 설치한 뒤 사용)"
+    echo "  6. HUD 표시 고르기 (지도, 회전 안내, 속도·RPM. 설치한 뒤 사용)"
     echo "  7. 복구 확인 (원래 상태인지 보기. 차에는 쓰지 않음)"
     echo "  0. 끝내기"
     printf '번호를 입력하세요: '

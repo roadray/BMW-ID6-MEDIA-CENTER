@@ -57,7 +57,7 @@ class MainForm : Form {
         "빛 · 네온", "빛 · 오로라", "빛 · 앰비언트 조명",
         "자연 · 바다 물결", "자연 · 벚꽃", "자연 · 별밤", "끄기" },
         FrameIds = { "m", "msport", "toro", "id7", "id7live", "id7cockpit", "id8cockpit", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star", "off" };
-    static readonly string[] ShowNames = { "지도", "지도 + 회전 안내", "회전 안내 (순정식)", "길 안내: G30용", "길 안내: 원본" }, ShowIds = { "map", "both", "turns", "g30", "org" };
+    static readonly string[] ShowNames = { "지도", "지도 + 회전 안내", "회전 안내 (순정식)", "HUD: ID7 속도·RPM", "HUD: ID8 속도·RPM", "HUD: 지도 + RPM 막대", "HUD: 지도만", "길 안내: G30용", "길 안내: 원본" }, ShowIds = { "map", "both", "turns", "hud7", "hud8", "hudbar", "hudmap", "g30", "org" };
     static readonly Color Ink = Color.FromArgb(28, 32, 38), Accent = Color.FromArgb(22, 88, 168);
 
     readonly TextBox password = new TextBox { UseSystemPasswordChar = true, Dock = DockStyle.Fill, AccessibleName = "헤드유닛 비밀번호" };

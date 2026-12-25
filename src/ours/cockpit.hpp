@@ -35,8 +35,8 @@ inline const signed char* strokes(char c) {
     }
     return none;
 }
-inline int advance(char c) { return c == '.' ? 6 : 20; }  // in quarter grid units
-inline int text_width(const char* t, int unit) { int n = -4; for (; *t; ++t) n += advance(*t); return n * unit / 4; }
+inline int advance(char c, int dot = 6) { return c == '.' ? dot : 20; }  // in quarter grid units; dot: room for a decimal point
+inline int text_width(const char* t, int unit, int dot = 6) { int n = -4; for (; *t; ++t) n += advance(*t, dot); return n * unit / 4; }
 
 // distance of a point to a stroke, everything in 1/16 pixel
 inline int away(int px, int py, int ax, int ay, int bx, int by) {
@@ -53,9 +53,10 @@ inline void over(uint8_t* p, unsigned rgb, int cover) {
     p[3] = m_frame::byte(p[3] + (255 - p[3]) * cover / 256);
 }
 // text centred on cx, cy (pixels), leaning forward by one in lean (0: upright); unit (grid) and half (stroke) in 1/16 pixel
-inline void text(uint8_t* to, int width, int rows, const char* t, int cx, int cy, int unit, int half, unsigned rgb, int lean = 7) {
-    int left = cx * 16 - text_width(t, unit) / 2;
-    for (; *t; left += advance(*t) * unit / 4, ++t) {
+inline void text(uint8_t* to, int width, int rows, const char* t, int cx, int cy, int unit, int half, unsigned rgb, int lean = 7, int dot = 6) {
+    int begin = cx * 16 - text_width(t, unit, dot) / 2;
+    for (; *t; begin += advance(*t, dot) * unit / 4, ++t) {
+        const int left = begin + (*t == '.' ? (dot - 6) * unit / 8 : 0);
         const signed char* const s = strokes(*t);
         const int top = cy * 16 - 3 * unit, x0 = (left - half) / 16 - 4, x1 = (left + 4 * unit + half) / 16 + 5;
         for (int y = (top - half) / 16 - 1; y <= (top + 8 * unit + half) / 16 + 1; ++y) for (int x = x0; x <= x1; ++x) {

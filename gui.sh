@@ -1,6 +1,6 @@
 #!/bin/sh
 # gui.sh - 창 프로그램(BMW-ID6-MEDIA-CENTER.exe)이 WSL에서 실행하는 다리 역할. 첫 줄 입력이 비밀번호다 (명령줄과 파일에는 남기지 않는다).
-# 사용: gui.sh prep | check | fetch | install | remove | verify | diagnose | frame <디자인 이름|off> | show <map|both|turns|g30|org>
+# 사용: gui.sh prep | check | fetch | install | remove | verify | diagnose | frame <디자인 이름|off> | show <map|both|turns|g30|org|hud7|hud8|hudbar|hudmap>
 # 끝값: 0 성공, 1 실패/지원 안 함, 2 헤드유닛에 접속하지 못함
 cd "$(dirname "$0")" || exit 1
 action=${1:-}
@@ -46,10 +46,15 @@ case "$action" in
             *) echo "결과: 바꾸지 못했습니다. 이 버전을 먼저 설치하세요."; exit 1 ;;
         esac ;;
     show)
-        case "${2:-}" in map|both|turns) a=show-$2; ok=SHOW_$2 ;; g30|org) a=nav-$2; ok=NAV_$2 ;; *) exit 1 ;; esac
+        case "${2:-}" in map|both|turns) a=show-$2; ok=SHOW_$2 ;; g30|org) a=nav-$2; ok=NAV_$2 ;;
+            hud7) a=mhud-id7 ok=MHUD_id7 ;; hud8) a=mhud-id8 ok=MHUD_id8 ;; hudbar) a=mhud-bar ok=MHUD_bar ;; hudmap) a=mhud-off ok=MHUD_off ;; *) exit 1 ;; esac
         o=$(sh maptool.sh "$a" 2>&1 < /dev/null)
         case "$o" in
             *"$ok"*) case "$2" in
+                hudmap) echo "결과: HUD에 지도만 나오게 바꿨습니다." ;;
+                hud*) case "$o" in
+                    *"LIVE_CHECK ok"*) echo "$o" | grep "LIVE_CHECK ok"; echo "결과: HUD 화면을 바꿨습니다. 차의 속도와 RPM을 읽었습니다. 앱이 지도를 보내는 동안 HUD에 나옵니다." ;;
+                    *) echo "$o" | grep LIVE_CHECK; echo "결과: HUD 화면을 바꿨지만 차의 속도와 RPM을 읽지 못했습니다. 시동을 켜고 다시 적용해 보세요. 값이 없으면 숫자는 -- 로 나옵니다." ;; esac ;;
                 g30|org) echo "결과: 길 안내 방식을 바꿨습니다. iPhone 연결을 끊었다가 다시 연결하면 적용됩니다." ;;
                 *) echo "결과: HUD와 계기판에 표시할 내용을 바꿨습니다." ;; esac ;;
             *"cannot connect"*) echo "결과: 접속하지 못했습니다. 비밀번호와 연결을 확인하세요."; exit 2 ;;

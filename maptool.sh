@@ -434,6 +434,10 @@ case "$ACTION" in
         connect
         case "$1" in mframe-id7live|mframe-id7cockpit|mframe-id8cockpit) r "[ -s $UD/libmapplayer-m.so ] && ksh $UD/mapsvc.sh live" | tee -a "$LOG" ;; esac  # before the switch: one reader at a time
         r "ksh $UD/mapsvc.sh mframe ${1#mframe-}" | tee -a "$LOG" ;;
+    mhud-id7|mhud-id8|mhud-bar|mhud-off)  # speed and revs in the HUD's map window; off by default
+        connect
+        [ "$1" = mhud-off ] || r "[ -s $UD/libmapplayer-m.so ] && ksh $UD/mapsvc.sh live" | tee -a "$LOG"
+        r "ksh $UD/mapsvc.sh mhud ${1#mhud-}" | tee -a "$LOG" ;;
     nav-g30|nav-org) nav_set "${1#nav-}" ;;
     nav-keep)  # after an install: the G30 guidance, unless the driver went back to the original one
         connect

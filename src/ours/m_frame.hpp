@@ -209,6 +209,10 @@ inline void darken(uint8_t* pixels) { for (int i = 0; i < Rows * 2 * Pad * 4; ++
 inline const uint8_t* bars() {
     static uint8_t pixels[Rows * 2 * Pad * 4];  // zero at start; only the capture thread comes here
     static bool drawn = false;
+    if (!drawn && getenv("MAP_FRAME") && !strcmp(getenv("MAP_FRAME"), "off")) {  // only the HUD instruments are wanted: black as in the original
+        for (int i = 3; i < Rows * 2 * Pad * 4; i += 4) pixels[i] = 255;
+        drawn = true;
+    }
     if (!drawn) {
         render(pixels, design(style_from(getenv("MAP_FRAME"))));
         if (is_live() || cockpit_kind() >= 0) darken(pixels);
