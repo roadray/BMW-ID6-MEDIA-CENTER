@@ -8,7 +8,8 @@
 #include "m_frame.hpp"
 
 namespace cockpit {
-enum { Width = 620, Rows = 313, Side = 168, Top = 22, Bottom = 290, TileW = 100, TileH = 44, TileY = 134, NumberX = 51, NumberY = 156 };
+enum { Width = 620, Rows = 313, Side = 168, Top = 22, Bottom = 290, TileW = 100, TileH = 44, TileY = 134, NumberX = 46, NumberY = 156,
+       NumberUnit = 88, NumberHalf = 42 };
 
 // Characters as strokes on a grid 4 wide and 6 high; -1 lifts the pen, -2 ends.
 inline const signed char* strokes(char c) {
@@ -71,50 +72,65 @@ inline void text(uint8_t* to, int width, int rows, const char* t, int cx, int cy
 }
 
 // the blade: its distance from the outer edge in 1/16 pixel, widest in the middle of the slot
-inline int blade(int y) { const int t = y - 156; return 146 * 16 - 46 * 16 * t * t / (156 * 156); }
+inline int blade(int y) { const int t = y - 156; return 107 * 16 - 52 * 16 * t * t / (156 * 156); }
 inline int row_of(int value, int top) { return Bottom - value * (Bottom - Top) / top; }
 
 inline void panel(uint8_t* to, int side, bool lit) {  // Side x Rows, BGRA; alpha: how much of the map it hides
     memset(to, 0, Side * Rows * 4);
     for (int y = 0; y < Rows; ++y) {
-        const int x = blade(y), t = y - 156, bow = 256 - 256 * t * t / (156 * 156), dim = lit ? 256 : 72;
+        const int x = blade(y), t = y - 156, bow = 256 - 256 * t * t / (156 * 156);
+        const int wide = 14 + bow * 176 / 256;  // of the silver blade, which lies outside x
         for (int p = 0; p < Side; ++p) {
             uint8_t* const pixel = to + (y * Side + (side ? Side - 1 - p : p)) * 4;
-            const int at = p * 16 + 8, d = at - x;
-            const int hide = d <= 0 ? 256 : d < 20 * 16 ? 200 - d * 200 / (20 * 16) : 0;  // black behind, a soft shadow before
-            const int glow = d <= 0 && d > -60 * 16 ? (60 * 16 + d) * bow / (60 * 16) : 0;
-            over(pixel, 0x000000, hide);
-            if (hide == 256) for (int c = 0; c < 3; ++c) pixel[c] = m_frame::byte((c == 0 ? 30 : c == 1 ? 20 : 13) * glow / 256);
-            struct { int at, half; unsigned rgb; } const line[3] = {{-150, 6 + bow * 22 / 256, 0xf0301f}, {0, 8 + bow * 60 / 256, 0xe6ecf3}, {116, 3 + bow * 6 / 256, 0x9cc4ea}};
-            for (int i = 0; i < 3; ++i) {
-                const int off = d > line[i].at ? d - line[i].at : line[i].at - d, solid = (line[i].half + 8 - off) * 16;
-                const int halo = i == 0 && off < 9 * 16 ? (9 * 16 - off) * (9 * 16 - off) / (9 * 9 * 3) : 0;
-                const int cover = solid > halo ? solid : halo;
-                over(pixel, line[i].rgb, (cover > 256 ? 256 : cover < 0 ? 0 : cover) * dim / 256 * (i == 2 ? 180 : 256) / 256);
+            const int at = p * 16 + 8, row = y * 16 + 8, d = at - x;
+            // black behind the instrument, dark below the figures, then a soft edge to the map
+            over(pixel, 0x000000, d <= 0 ? 256 : d < 38 * 16 ? 256 - d * 26 / (38 * 16) : d < 61 * 16 ? (61 * 16 - d) * 230 / (23 * 16) : 0);
+            // the blue wing: a point at the outer edge, slanted sides, brighter above
+            const int outer = (y < 156 ? 4 * 16 + (156 - y) * 16 * 30 / 126 : 4 * 16 + (y - 156) * 16 * 30 / 126), in = at - outer;
+            if (y >= 30 && y <= 282 && in > 0 && d < -wide) {
+                const int near = -wide - d < 10 * 16 ? (-wide - d) * 256 / (10 * 16) : 256;  // fades towards the blade
+                const int light = (282 - y) * 150 / 252 + 60;
+                over(pixel, 0x16406e, light * near / 256);
+                if (y < 156 && in < 13 * 16) over(pixel, 0x5fb0f0, 40);
             }
+            const int e1 = away(at, row, 4 * 16, 156 * 16, 34 * 16, 30 * 16), e2 = away(at, row, 34 * 16, 30 * 16, 62 * 16, 24 * 16);
+            const int e3 = away(at, row, 4 * 16, 156 * 16, 34 * 16, 282 * 16), e4 = away(at, row, 34 * 16, 282 * 16, 62 * 16, 288 * 16);
+            const int up = e1 < e2 ? e1 : e2, low = e3 < e4 ? e3 : e4;
+            if (d < -wide) { over(pixel, 0x5fb0f0, (18 - up) * 14 > 230 ? 230 : (18 - up) * 14); over(pixel, 0x2c5f8e, (17 - low) * 14 > 210 ? 210 : (17 - low) * 14); }
+            // the blade: polished silver, dark towards the outside; the outer part fills with red
+            const int left = d + wide, solid = left < 0 ? left * 16 + 128 : d > 0 ? 128 - d * 16 : 256;
+            if (solid > 0) {
+                const int k = left < 0 ? 0 : left > wide ? 256 : left * 256 / wide;  // 0 outside .. 256 at the edge
+                const int tone = k < 150 ? 58 + k * 60 / 150 : 118 + (k - 150) * 122 / 106;
+                over(pixel, unsigned(tone * 15 / 16) << 16 | unsigned(tone) << 8 | unsigned(tone + tone / 16), solid > 256 ? 256 : solid);
+                if (lit && k < 150) over(pixel, k < 60 ? 0xd8251c : 0xff4335, (solid > 256 ? 256 : solid) * (k > 134 ? (150 - k) * 16 : 256) / 256);
+            }
+            if (lit && left < 0 && left > -12 * 16) over(pixel, 0xff3020, (12 * 16 + left) * (12 * 16 + left) / 330 * bow / 256);
+            const int fine = d > 60 ? d - 60 : 60 - d;
+            if (fine < 20) over(pixel, 0xe6edf5, (20 - fine) * 12);
         }
     }
     const int top = side ? 7000 : 250, step = side ? 500 : 10, big = side ? 1000 : 50;
     for (int v = 0; v <= top; v += step) {
-        const int y = row_of(v, top), end = blade(y) / 16 - 14, length = v % big ? 4 : 9;
-        for (int p = end - length; p < end; ++p) {
+        const int y = row_of(v, top), start = blade(y) / 16 + 4, length = v % big ? 5 : 9;
+        for (int p = start; p < start + length; ++p) {
             uint8_t* const pixel = to + (y * Side + (side ? Side - 1 - p : p)) * 4;
-            over(pixel, v % big ? 0x6a7480 : 0xd4dbe3, 256);
+            over(pixel, v % big ? 0x8a95a2 : 0xf0f4f8, 256);
         }
         if (v % big) continue;
         char label[4]; int n = 0; const int shown = side ? v / 1000 : v;
         if (shown >= 100) label[n++] = char('0' + shown / 100);
         if (shown >= 10) label[n++] = char('0' + shown / 10 % 10);
         label[n++] = char('0' + shown % 10); label[n] = 0;
-        const int middle = end - 14 - text_width(label, 26) / 32;
-        text(to, Side, Rows, label, side ? Side - 1 - middle : middle, y, 26, 11, 0xb8c1cc);
+        const int middle = start + 13 + text_width(label, 27) / 32;
+        text(to, Side, Rows, label, side ? Side - 1 - middle : middle, y, 27, 15, 0xffffff);
     }
-    text(to, Side, Rows, side ? "x1000 rpm" : "km/h", side ? Side - 1 - NumberX : NumberX, 196, 25, 10, 0x9aa4b0);
+    text(to, Side, Rows, side ? "x1000 rpm" : "km/h", side ? Side - 1 - NumberX : NumberX, 192, side ? 21 : 26, 11, 0xa9c4de);
 }
 
 inline void number(uint8_t* tile, const char* t) {
     memset(tile, 0, TileW * TileH * 4);
-    text(tile, TileW, TileH, t, TileW / 2, TileH / 2, 92, 28, 0xffffff);
+    text(tile, TileW, TileH, t, TileW / 2, TileH / 2, NumberUnit, NumberHalf, 0xffffff);
 }
 inline void write_value(char* t, int side, int value) {  // km/h, or thousands of rpm with one decimal
     if (value < 0) { t[0] = t[1] = '-'; t[2] = 0; return; }
@@ -160,9 +176,9 @@ inline void paint(uint8_t* picture, unsigned width, unsigned height, bool fresh,
             if (fresh) memcpy(kept, row, Side * 4); else memcpy(row, kept, Side * 4);
             if (!cluster) continue;
             blend(row, (y >= edge ? lit[s] : dark[s]) + y * Side * 4, Side);
-            if (y >= edge && y < edge + 2) {  // a bright tip on the blade
+            if (edge < Rows && y >= edge - 1 && y < edge + 2) {  // the needle across the blade; none without a value
                 const int x = blade(y) / 16;
-                for (int p = x - 14; p < x + 5 && p < Side; ++p) memset(row + (s ? Side - 1 - p : p) * 4, 255, 3);
+                for (int p = x - (y == edge ? 24 : 15); p < x + (y == edge ? 12 : 7) && p < Side; ++p) memset(row + (s ? Side - 1 - p : p) * 4, 255, 3);
             }
             const int in = y - TileY;
             if (in >= 0 && in < TileH) blend(row + ((s ? Side - 1 - NumberX : NumberX) - TileW / 2) * 4, tile[s] + in * TileW * 4, TileW);

@@ -127,13 +127,15 @@ class VirtualCar : Form {
             float x = 406 + (side == 0 ? 0 : (620 - w) * k), part = Math.Min(1, side == 0 ? kph / 250 : rpm / 7000), edge = 290 - 268 * part;
             g.DrawImage(CockpitParts, new RectangleF(x, 125, w * k, edge * k), new RectangleF(side * w, 0, w, edge), GraphicsUnit.Pixel);
             g.DrawImage(CockpitParts, new RectangleF(x, 125 + edge * k, w * k, (313 - edge) * k), new RectangleF(side * w, 313 + edge, w, 313 - edge), GraphicsUnit.Pixel);
+            float tip = 107 - 52 * (edge - 156) * (edge - 156) / (156 * 156), a = side == 0 ? tip - 24 : w - 1 - tip - 12, b = side == 0 ? tip - 15 : w - 1 - tip - 7;
+            g.FillRectangle(Brushes.White, x + a * k, 125 + edge * k - .5f, 36 * k, 1); g.FillRectangle(Brushes.White, x + b * k, 125 + (edge - 1) * k - .5f, 22 * k, 2);  // the needle
             string text = side == 0 ? ((int)kph).ToString() : (rpm / 1000).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
-            float width = -5.75f; foreach (char c in text) width += c == '.' ? 8.6f : 28.75f;
-            float at = (side == 0 ? 51 : w - 1 - 51) - width / 2;
+            float width = -5.5f; foreach (char c in text) width += c == '.' ? 8.25f : 27.5f;
+            float at = (side == 0 ? 46 : w - 1 - 46) - width / 2;
             foreach (char c in text) {
                 int i = "0123456789.-".IndexOf(c);
-                g.DrawImage(CockpitParts, new RectangleF(x + (at + (c == '.' ? 1.4f : 11.5f) - 25) * k, 125 + (156 - 28) * k, 50 * k, 56 * k), new RectangleF(i % 6 * 50, 626 + i / 6 * 56, 50, 56), GraphicsUnit.Pixel);
-                at += c == '.' ? 8.6f : 28.75f;
+                g.DrawImage(CockpitParts, new RectangleF(x + (at + (c == '.' ? 1.4f : 11f) - 25) * k, 125 + (156 - 28) * k, 50 * k, 56 * k), new RectangleF(i % 6 * 50, 626 + i / 6 * 56, 50, 56), GraphicsUnit.Pixel);
+                at += c == '.' ? 8.25f : 27.5f;
             }
         }
     }

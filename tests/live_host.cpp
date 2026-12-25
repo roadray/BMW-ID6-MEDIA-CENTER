@@ -64,7 +64,7 @@ int main(int c, char** v) {
         for (int on = 0; on < 2; ++on) { cockpit::panel(&a[0], 0, on); cockpit::panel(&b[0], 1, on);
             for (int y = 0; y < 313; ++y) { fwrite(&a[y * 672], 1, 672, f); fwrite(&b[y * 672], 1, 672, f); } }
         std::vector<uint8_t> g(336 * 112 * 4, 0); const char* const all = "0123456789.-";
-        for (int i = 0; i < 12; ++i) { const char t[2] = {all[i], 0}; cockpit::text(&g[0], 336, 112, t, 25 + i % 6 * 50, 28 + i / 6 * 56, 92, 28, 0xffffff); }
+        for (int i = 0; i < 12; ++i) { const char t[2] = {all[i], 0}; cockpit::text(&g[0], 336, 112, t, 25 + i % 6 * 50, 28 + i / 6 * 56, cockpit::NumberUnit, cockpit::NumberHalf, 0xffffff); }
         fwrite(&g[0], 1, g.size(), f); fclose(f); return 0;
     }
     // read <port> <milliseconds>: follow the gateway, print each change of the bars
