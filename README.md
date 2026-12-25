@@ -11,6 +11,7 @@ iDrive 6(NBT Evo) G 시리즈 BMW에서 아이폰 CarPlay의 **길 안내 화살
 - **`Connectivity` 파일이 달라도 설치할 수 있습니다.** 핵심 파일 `libconn_carplay.so`가 분석된 것과 같고 `Connectivity`가 온전한 프로그램일 때만입니다.
 - **한글 시작 메뉴** `start.cmd`를 추가했습니다.
 - **설치 전 검사 도구** `check.cmd`를 추가했습니다. 차에서 소프트웨어 버전을 읽어 와 설치할 수 있는지 한글로 알려 줍니다. 차에는 쓰지 않습니다.
+- **두 프로세서 자동 대응.** 일부 NBT Evo는 프로세서가 둘이라, SSH는 라디오 쪽(hu-jacinto)에 붙지만 CarPlay·계기판 파일은 다른 쪽(hu-omap)에 있습니다. 이 경우를 자동으로 가려내 hu-omap을 대상으로 검사·설치합니다(`on -f hu-omap`). 다른 이름의 노드는 `HU_NODE`로 지정할 수 있습니다. 한 프로세서만 있는 차는 지금까지와 똑같이 동작합니다.
 
 기본으로 쓰는 지도 기능(`libcpmap.so`, `libmapplayer.so`)은 원본 파일 그대로입니다. 테두리를 켤 때만 새로 빌드한 `libmapplayer-m.so`를 씁니다.
 

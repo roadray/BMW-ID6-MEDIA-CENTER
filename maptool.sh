@@ -35,8 +35,25 @@ echo '#!/bin/sh' > "$AP"; echo 'echo "$MAPTOOL_PW"' >> "$AP"; chmod 700 "$AP"
 # place, so we try that automatically when the owner gives none. The owner can override it: $HU_PASSWORD, a typed password,
 # or one password per line in known-passwords.txt / password.txt next to the scripts. Never written to a log or to chat.
 DEFAULT_PW='ts&SK412'
-r()    { ssh -o LogLevel=ERROR -o ControlPath="$SOCK" -o BatchMode=yes "$HOST" "$1" < /dev/null; }
-r_in() { ssh -o LogLevel=ERROR -o ControlPath="$SOCK" -o BatchMode=yes "$HOST" "$1"; }
+# The CarPlay files live on one QNX node. On a single-processor image that is the node sshd runs on;
+# on a two-processor NBT Evo (sshd on hu-jacinto) they are on hu-omap, reached with "on -f hu-omap".
+# connect() detects which (detect_node) and every remote command is wrapped to run on that node.
+# HU_NODE overrides the detection. r_raw runs on the SSH node itself (used for detection and uname).
+CARPLAY_NODE=${HU_NODE:-}
+node_cmd() {   # wrap a shell command so it runs on $CARPLAY_NODE, or pass it through when that is empty
+    [ -z "$CARPLAY_NODE" ] && { printf '%s' "$1"; return; }
+    esc=$(printf '%s' "$1" | sed "s/'/'\\\\''/g")   # single-quote-safe for the remote ksh -c '...'
+    printf "on -f %s /bin/ksh -c '%s'" "$CARPLAY_NODE" "$esc"
+}
+r_raw() { ssh -o LogLevel=ERROR -o ControlPath="$SOCK" -o BatchMode=yes "$HOST" "$1" < /dev/null; }
+r()     { ssh -o LogLevel=ERROR -o ControlPath="$SOCK" -o BatchMode=yes "$HOST" "$(node_cmd "$1")" < /dev/null; }
+r_in()  { ssh -o LogLevel=ERROR -o ControlPath="$SOCK" -o BatchMode=yes "$HOST" "$(node_cmd "$1")"; }
+detect_node() {   # sets CARPLAY_NODE to the node holding /opt/conn (empty = the SSH node itself)
+    [ -n "$CARPLAY_NODE" ] && return 0
+    r_raw 'test -d /opt/conn' && return 0
+    r_raw "on -f hu-omap /bin/ksh -c 'test -d /opt/conn'" 2>/dev/null && CARPLAY_NODE=hu-omap
+    return 0
+}
 CONNECTED=0
 finish() {
     [ "$CONNECTED" = 1 ] && ssh -o ControlPath="$SOCK" -O exit "$HOST" >/dev/null 2>&1
@@ -89,7 +106,10 @@ connect() {
     fi
     [ "$_ok" = 1 ] || die "cannot connect (ignition on? cable in? SSH open?)"
     CONNECTED=1
-    say "  connected to $(r 'uname -n')"
+    detect_node
+    _un=$(r_raw 'uname -n')
+    if [ -n "$CARPLAY_NODE" ]; then say "  connected to $_un (CarPlay node: $CARPLAY_NODE)"
+    else say "  connected to $_un"; fi
 }
 
 # Test mode (no car): MAPTOOL_TEST_ROOT=/some/dir -> commands run locally on a fake unit tree (upload/switch/remove logic only)
