@@ -39,3 +39,17 @@ if [ -n "$_m" ]; then
     echo "All tools are installed."
 fi
 unset _m
+
+# sshpass is optional but preferred: it feeds the root password to the head unit's old keyboard-interactive SSH server
+# more reliably than ssh's own askpass. Install it best-effort; if it cannot be installed, the scripts still work.
+if ! command -v sshpass >/dev/null 2>&1; then
+    _Sp=; [ "$(id -u)" = 0 ] || _Sp=sudo
+    if command -v apt-get >/dev/null 2>&1; then $_Sp env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sshpass >/dev/null 2>&1 || true
+    elif command -v dnf >/dev/null 2>&1; then $_Sp dnf install -y -q sshpass >/dev/null 2>&1 || true
+    elif command -v yum >/dev/null 2>&1; then $_Sp yum install -y -q sshpass >/dev/null 2>&1 || true
+    elif command -v zypper >/dev/null 2>&1; then $_Sp zypper -q -n install sshpass >/dev/null 2>&1 || true
+    elif command -v pacman >/dev/null 2>&1; then $_Sp pacman -S --needed --noconfirm sshpass >/dev/null 2>&1 || true
+    elif command -v apk >/dev/null 2>&1; then $_Sp apk add -q sshpass >/dev/null 2>&1 || true
+    fi
+    unset _Sp
+fi

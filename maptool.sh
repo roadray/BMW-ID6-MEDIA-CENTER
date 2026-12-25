@@ -29,29 +29,65 @@ die() { say "STOPPED: $*"; exit 1; }
 
 SOCK=/tmp/maptool.ssh.$$
 AP=/tmp/maptool.askpass.$$
+PWF=/tmp/maptool.pw.$$
 echo '#!/bin/sh' > "$AP"; echo 'echo "$MAPTOOL_PW"' >> "$AP"; chmod 700 "$AP"
+# The common NBT Evo SSH unlock (Bavarian SSH Client) opens SSH but leaves the head unit's own default root password in
+# place, so we try that automatically when the owner gives none. The owner can override it: $HU_PASSWORD, a typed password,
+# or one password per line in known-passwords.txt / password.txt next to the scripts. Never written to a log or to chat.
+DEFAULT_PW='ts&SK412'
 r()    { ssh -o LogLevel=ERROR -o ControlPath="$SOCK" -o BatchMode=yes "$HOST" "$1" < /dev/null; }
 r_in() { ssh -o LogLevel=ERROR -o ControlPath="$SOCK" -o BatchMode=yes "$HOST" "$1"; }
 CONNECTED=0
 finish() {
     [ "$CONNECTED" = 1 ] && ssh -o ControlPath="$SOCK" -O exit "$HOST" >/dev/null 2>&1
-    rm -f "$AP"
+    rm -f "$AP" "$PWF" "$PWF.list"
 }
 trap finish EXIT
 trap 'exit 130' INT TERM
 
+# Open the shared master connection with one password; 0 on success, non-zero otherwise. sshpass (reliable for the QNX
+# server's keyboard-interactive prompt) reads the password from a file; without it we fall back to ssh's own askpass,
+# which reads it from the environment. Neither puts the password on a command line.
+ssh_try() {
+    _rc=1
+    if command -v sshpass >/dev/null 2>&1 && [ -z "${MAPTOOL_NO_SSHPASS:-}" ]; then
+        printf '%s\n' "$1" > "$PWF"; chmod 600 "$PWF"
+        sshpass -f "$PWF" ssh -o LogLevel=ERROR -o ControlMaster=yes -o ControlPath="$SOCK" \
+            -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAuthentication=no \
+            -o PreferredAuthentications=keyboard-interactive,password -o NumberOfPasswordPrompts=1 \
+            -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -fN "$HOST" </dev/null 2>/dev/null
+        _rc=$?; : > "$PWF"
+    else
+        MAPTOOL_PW="$1" SSH_ASKPASS="$AP" SSH_ASKPASS_REQUIRE=force DISPLAY=none \
+          ssh -o LogLevel=ERROR -o ControlMaster=yes -o ControlPath="$SOCK" -o HostKeyAlgorithms=+ssh-rsa \
+              -o PubkeyAuthentication=no \
+              -o PreferredAuthentications=keyboard-interactive,password -o NumberOfPasswordPrompts=1 \
+              -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -fN "$HOST" </dev/null 2>/dev/null
+        _rc=$?
+    fi
+    return $_rc
+}
+
 connect() {
     [ "$CONNECTED" = 1 ] && return 0
     say "Connecting to $HOST ..."
-    if [ -z "$PW" ]; then  # not stored anywhere: asked once per run (install.sh asks once for the whole install)
+    # Candidate passwords, in order: the given one, any from a passwords file, then the published default. First one wins.
+    : > "$PWF.list"
+    [ -n "$PW" ] && printf '%s\n' "$PW" >> "$PWF.list"
+    for _f in "$P/known-passwords.txt" "$P/password.txt"; do [ -f "$_f" ] && cat "$_f" >> "$PWF.list"; done
+    printf '%s\n' "$DEFAULT_PW" >> "$PWF.list"
+    _ok=0
+    while IFS= read -r _cand; do
+        [ -n "$_cand" ] || continue
+        if ssh_try "$_cand"; then PW=$_cand; _ok=1; break; fi
+    done < "$PWF.list"
+    rm -f "$PWF.list"
+    if [ "$_ok" != 1 ] && [ -z "$PW" ] && [ -c /dev/tty ]; then  # nothing worked and none was typed: ask once, try that
         printf 'Head unit root password: ' > /dev/tty
         stty -echo < /dev/tty 2>/dev/null; IFS= read -r PW < /dev/tty; stty echo < /dev/tty 2>/dev/null; echo > /dev/tty
+        [ -n "$PW" ] && ssh_try "$PW" && _ok=1
     fi
-    MAPTOOL_PW="$PW" SSH_ASKPASS="$AP" SSH_ASKPASS_REQUIRE=force DISPLAY=none \
-      ssh -o LogLevel=ERROR -o ControlMaster=yes -o ControlPath="$SOCK" -o HostKeyAlgorithms=+ssh-rsa \
-          -o PreferredAuthentications=keyboard-interactive,password -o NumberOfPasswordPrompts=1 \
-          -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -fN "$HOST" < /dev/null \
-      || die "cannot connect (ignition on? cable in? SSH open?)"
+    [ "$_ok" = 1 ] || die "cannot connect (ignition on? cable in? SSH open?)"
     CONNECTED=1
     say "  connected to $(r 'uname -n')"
 }
