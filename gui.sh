@@ -36,11 +36,11 @@ case "$action" in
         esac ;;
     diagnose) DIAGNOSE_APPEND=1 sh diagnose.sh ;;
     frame)
-        case "${2:-}" in m|msport|toro|id8|gold|pearl|neon|aurora|ambient|ocean|sakura|star|id7|id7live|id7cockpit|off) ;; *) exit 1 ;; esac
+        case "${2:-}" in m|msport|toro|id8|gold|pearl|neon|aurora|ambient|ocean|sakura|star|id7|id7live|id7cockpit|id8cockpit|off) ;; *) exit 1 ;; esac
         o=$(sh maptool.sh "mframe-$2" 2>&1 < /dev/null)
         case "$o" in
             *"LIVE_CHECK ok"*"MFRAME_$2"*) echo "$o" | grep "LIVE_CHECK ok"; echo "결과: 바꿨습니다. 차의 속도와 RPM을 읽었습니다." ;;
-            *"MFRAME_id7live"*|*"MFRAME_id7cockpit"*) echo "$o" | grep LIVE_CHECK; echo "결과: 바꿨지만 차의 속도와 RPM을 읽지 못했습니다. 시동을 켜고 다시 적용해 보세요. 값이 없으면 막대는 어둡고 숫자는 -- 로 나옵니다." ;;
+            *"MFRAME_id7live"*|*"MFRAME_id7cockpit"*|*"MFRAME_id8cockpit"*) echo "$o" | grep LIVE_CHECK; echo "결과: 바꿨지만 차의 속도와 RPM을 읽지 못했습니다. 시동을 켜고 다시 적용해 보세요. 값이 없으면 막대는 어둡고 숫자는 -- 로 나옵니다." ;;
             *"MFRAME_$2"*) echo "결과: 테두리를 바꿨습니다. 지도가 잠시 사라졌다가 다시 나올 수 있습니다." ;;
             *"cannot connect"*) echo "결과: 접속하지 못했습니다. 비밀번호와 연결을 확인하세요."; exit 2 ;;
             *) echo "결과: 바꾸지 못했습니다. 이 버전을 먼저 설치하세요."; exit 1 ;;

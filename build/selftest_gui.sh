@@ -22,6 +22,7 @@ run diagnose;         chk "diagnose: gets the app name" "$rc $ran" "0 DIAG 티�
 run frame id8;        chk "frame: design" "$rc $ran" "0 MAPTOOL mframe-id8 "
 run frame id7live;    chk "live frame, values not read: said so" "$rc $(grep -c '읽지 못했습니다' "$T/out")" "0 1"
 run frame id7cockpit; chk "cockpit, values not read: said so" "$rc $(grep -c '읽지 못했습니다' "$T/out")" "0 1"
+run frame id8cockpit; chk "ID8 cockpit, values not read: said so" "$rc $(grep -c '읽지 못했습니다' "$T/out")" "0 1"
 run frame 'x;id';     chk "frame: unknown design refused" "$rc $ran" "1 "
 run show turns;       chk "HUD: turn guidance only" "$rc $ran" "0 MAPTOOL show-turns "
 run show g30;         chk "HUD: G30 guidance" "$rc $ran$(grep -c '다시 연결하면' "$T/out")" "0 MAPTOOL nav-g30 1"

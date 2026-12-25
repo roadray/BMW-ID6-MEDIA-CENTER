@@ -1,4 +1,4 @@
-// cockpit.hpp - MAP_FRAME=id7cockpit (libmapplayer-m.so only): a slim ID7 speedometer and rev counter inside the cluster's
+// cockpit.hpp - MAP_FRAME=id7cockpit or id8cockpit (libmapplayer-m.so only): a speedometer and rev counter inside the cluster's
 // map slot, left and right of the map. They cover the outer part of the map; its middle stays free. The cluster's own
 // dials are drawn by the cluster and stay as they are. Values come from live.hpp; without fresh ones: "--" and dark blades.
 // Never on the HUD: its picture is sampled from the same pixels, so the covered map is put back for it. Integers only.
@@ -10,6 +10,10 @@
 namespace cockpit {
 enum { Width = 620, Rows = 313, Side = 168, Top = 22, Bottom = 290, TileW = 100, TileH = 44, TileY = 134, NumberX = 46, NumberY = 156,
        NumberUnit = 88, NumberHalf = 42 };
+enum Kind { Id7 = 0, Id8, Kinds };  // slim silver blades, or the angular copper bands
+inline int number_x(int kind) { return kind == Id8 ? 107 : int(NumberX); }  // from the outer edge: ID8 has its figures inside the angle
+inline int number_half(int kind) { return kind == Id8 ? 27 : int(NumberHalf); }
+inline int lean(int kind) { return kind == Id8 ? 0 : 7; }
 
 // Characters as strokes on a grid 4 wide and 6 high; -1 lifts the pen, -2 ends.
 inline const signed char* strokes(char c) {
@@ -48,15 +52,15 @@ inline void over(uint8_t* p, unsigned rgb, int cover) {
     for (int c = 0; c < 3; ++c) p[c] = m_frame::byte(p[c] + (int(rgb >> (8 * c) & 255) - p[c]) * cover / 256);
     p[3] = m_frame::byte(p[3] + (255 - p[3]) * cover / 256);
 }
-// text centred on cx, cy (pixels), leaning forward; unit (grid) and half (stroke) in 1/16 pixel
-inline void text(uint8_t* to, int width, int rows, const char* t, int cx, int cy, int unit, int half, unsigned rgb) {
+// text centred on cx, cy (pixels), leaning forward by one in lean (0: upright); unit (grid) and half (stroke) in 1/16 pixel
+inline void text(uint8_t* to, int width, int rows, const char* t, int cx, int cy, int unit, int half, unsigned rgb, int lean = 7) {
     int left = cx * 16 - text_width(t, unit) / 2;
     for (; *t; left += advance(*t) * unit / 4, ++t) {
         const signed char* const s = strokes(*t);
         const int top = cy * 16 - 3 * unit, x0 = (left - half) / 16 - 4, x1 = (left + 4 * unit + half) / 16 + 5;
         for (int y = (top - half) / 16 - 1; y <= (top + 8 * unit + half) / 16 + 1; ++y) for (int x = x0; x <= x1; ++x) {
             if (x < 0 || y < 0 || x >= width || y >= rows) continue;
-            const int py = y * 16 + 8 - top, px = x * 16 + 8 - left - (3 * unit - py) / 7;
+            const int py = y * 16 + 8 - top, px = x * 16 + 8 - left - (lean ? (3 * unit - py) / lean : 0);
             int near = 1 << 14;
             for (const signed char* q = s; *q != -2;) {
                 if (*q == -1) { ++q; continue; }
@@ -128,9 +132,60 @@ inline void panel(uint8_t* to, int side, bool lit) {  // Side x Rows, BGRA; alph
     text(to, Side, Rows, side ? "x1000 rpm" : "km/h", side ? Side - 1 - NumberX : NumberX, 192, side ? 21 : 26, 11, 0xa9c4de);
 }
 
-inline void number(uint8_t* tile, const char* t) {
+// ID8: the outer edge of the copper band in 1/16 pixel, a point in the middle of the slot; the band is Band wide
+enum { Band = 47 };
+inline int angle(int y) { const int t = y < 156 ? 156 - y : y - 156; return 4 * 16 + t * 16 * 62 / 134; }
+inline unsigned mix(unsigned a, unsigned b, int t) {  // t 0..256
+    unsigned out = 0;
+    for (int c = 0; c < 24; c += 8) out |= unsigned(int(a >> c & 255) + (int(b >> c & 255) - int(a >> c & 255)) * t / 256) << c;
+    return out;
+}
+inline void panel8(uint8_t* to, int side, bool lit) {  // as panel()
+    memset(to, 0, Side * Rows * 4);
+    for (int y = 0; y < Rows; ++y) {
+        const int out = angle(y), in = out + Band * 16, t = y < 156 ? 156 - y : y - 156;
+        const int solid = 143 * 16 - t * 16 * 26 / 156;  // the map starts behind the figures
+        for (int p = 0; p < Side; ++p) {
+            uint8_t* const pixel = to + (y * Side + (side ? Side - 1 - p : p)) * 4;
+            const int at = p * 16 + 8, fade = solid + 24 * 16 - at;
+            over(pixel, 0x05070a, at < solid ? 250 : fade > 0 ? fade * 250 / (24 * 16) : 0);
+            if (y >= Top && y <= Bottom) {
+                const int a = at - out + 8, b = in - at + 8, cover = a < b ? a * 16 : b * 16;
+                if (cover > 0) {
+                    // light falls on the point: pale above it, warm copper below, dark towards both ends
+                    unsigned rgb = y < 156 ? mix(0xf3d3b8, 0x5d4c43, t * 256 / 134) : t < 60 ? mix(0xdfa67d, 0xa9683f, t * 256 / 60) : mix(0xa9683f, 0x3a2219, (t - 60) * 256 / 74);
+                    if (at > out + 19 * 16) rgb = mix(rgb, 0xffffff, 24);  // the lighter inner facet
+                    if (!lit) rgb = mix(rgb, 0x07090c, 188);
+                    over(pixel, rgb, cover > 256 ? 256 : cover);
+                }
+            }
+            // the bright line along the inner edge, with its glow
+            const int e1 = away(at, y * 16 + 8, 55 * 16, 156 * 16, 117 * 16, Top * 16), e2 = away(at, y * 16 + 8, 55 * 16, 156 * 16, 117 * 16, Bottom * 16);
+            const int e = e1 < e2 ? e1 : e2;
+            if (e < 9 * 16) { const int g = 9 * 16 - e; over(pixel, 0xffb98a, g * g / 220); }
+            if (e < 24) over(pixel, 0xffe2c9, (24 - e) * 16 > 256 ? 256 : (24 - e) * 16);
+        }
+    }
+    const int top = side ? 7000 : 250, step = side ? 500 : 10, big = side ? 1000 : 50;
+    for (int v = 0; v <= top; v += step) {
+        const int y = row_of(v, top), start = angle(y) / 16 + 2, length = v % big ? 4 : 8;
+        for (int p = start; p < start + length; ++p) over(to + (y * Side + (side ? Side - 1 - p : p)) * 4, 0xffffff, v % big ? 130 : 256);
+        if (v % big) continue;
+        char label[4]; int n = 0; const int shown = side ? v / 1000 : v;
+        if (shown >= 100) label[n++] = char('0' + shown / 100);
+        if (shown >= 10) label[n++] = char('0' + shown / 10 % 10);
+        label[n++] = char('0' + shown % 10); label[n] = 0;
+        // the end figures move inside the band, which ends at Top and Bottom
+        const int row = y < Top + 10 ? Top + 10 : y > Bottom - 10 ? Bottom - 10 : y, middle = angle(row) / 16 + 27;
+        text(to, Side, Rows, label, side ? Side - 1 - middle : middle, row, 26, 13, 0xffffff, 0);
+    }
+    text(to, Side, Rows, side ? "x1000 rpm" : "km/h", side ? Side - 1 - number_x(Id8) : number_x(Id8), 190, side ? 20 : 25, 10, 0xc9b8ab, 0);
+}
+inline void panel(uint8_t* to, int side, bool lit, int kind) { if (kind == Id8) panel8(to, side, lit); else panel(to, side, lit); }
+
+inline void number(uint8_t* tile, const char* t, int kind) {
     memset(tile, 0, TileW * TileH * 4);
-    text(tile, TileW, TileH, t, TileW / 2, TileH / 2, NumberUnit, NumberHalf, 0xffffff);
+    text(tile, TileW, TileH, t, TileW / 2, TileH / 2, NumberUnit, number_half(kind), 0xffffff, lean(kind));
 }
 inline void write_value(char* t, int side, int value) {  // km/h, or thousands of rpm with one decimal
     if (value < 0) { t[0] = t[1] = '-'; t[2] = 0; return; }
@@ -156,20 +211,20 @@ inline void blend(uint8_t* to, const uint8_t* from, int count) {  // from holds 
 
 // Draws both instruments into a finished 620 x 313 picture. fresh: the picture is new from the decoder; otherwise it is the
 // one of the last call, and the map below the instruments comes from the copy kept then. One thread only.
-inline void paint(uint8_t* picture, unsigned width, unsigned height, bool fresh, bool cluster, int left, int right, int kph, int rpm) {
+inline void paint(uint8_t* picture, unsigned width, unsigned height, bool fresh, bool cluster, int left, int right, int kph, int rpm, int kind) {
     static uint8_t below[2][Side * Rows * 4], dark[2][Side * Rows * 4], lit[2][Side * Rows * 4], tile[2][TileW * TileH * 4];
     static char shown[2][8];
-    static bool drawn = false;
+    static int drawn = -1;
     if (width != Width || height != Rows) return;
-    if (!drawn) {
-        for (int s = 0; s < 2; ++s) { panel(dark[s], s, false); panel(lit[s], s, true); shown[s][0] = 0; }
-        drawn = true;
+    if (drawn != kind) {
+        for (int s = 0; s < 2; ++s) { panel(dark[s], s, false, kind); panel(lit[s], s, true, kind); shown[s][0] = 0; }
+        drawn = kind;
     }
     for (int s = 0; s < 2; ++s) {
         const int level = s ? right : left, value = s ? rpm : kph;
         const int edge = level > 0 && value >= 0 ? Bottom - level * (Bottom - Top) / 256 : Rows;
         char now[8]; write_value(now, s, value);
-        if (strcmp(now, shown[s])) { strcpy(shown[s], now); number(tile[s], now); }
+        if (strcmp(now, shown[s])) { strcpy(shown[s], now); number(tile[s], now, kind); }
         for (int y = 0; y < Rows; ++y) {
             uint8_t* const row = picture + (y * Width + (s ? Width - Side : 0)) * 4;
             uint8_t* const kept = below[s] + y * Side * 4;
@@ -177,11 +232,12 @@ inline void paint(uint8_t* picture, unsigned width, unsigned height, bool fresh,
             if (!cluster) continue;
             blend(row, (y >= edge ? lit[s] : dark[s]) + y * Side * 4, Side);
             if (edge < Rows && y >= edge - 1 && y < edge + 2) {  // the needle across the blade; none without a value
-                const int x = blade(y) / 16;
-                for (int p = x - (y == edge ? 24 : 15); p < x + (y == edge ? 12 : 7) && p < Side; ++p) memset(row + (s ? Side - 1 - p : p) * 4, 255, 3);
+                const int x = blade(y) / 16, outer = angle(y) / 16;
+                const int from = kind == Id8 ? outer : x - (y == edge ? 24 : 15), end = kind == Id8 ? outer + Band + (y == edge ? 9 : 5) : x + (y == edge ? 12 : 7);
+                for (int p = from; p < end && p < Side; ++p) memset(row + (s ? Side - 1 - p : p) * 4, 255, 3);
             }
             const int in = y - TileY;
-            if (in >= 0 && in < TileH) blend(row + ((s ? Side - 1 - NumberX : NumberX) - TileW / 2) * 4, tile[s] + in * TileW * 4, TileW);
+            if (in >= 0 && in < TileH) blend(row + ((s ? Side - 1 - number_x(kind) : number_x(kind)) - TileW / 2) * 4, tile[s] + in * TileW * 4, TileW);
         }
     }
 }

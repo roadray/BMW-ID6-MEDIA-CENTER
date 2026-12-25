@@ -68,7 +68,7 @@ class VirtualCar : Form {
         else if (ShowsMap) t = (HudOn ? "지도가 HUD에 나옵니다. HUD 내비게이션 표시를 끄면 계기판으로 옮겨집니다." : "지도가 계기판에 나옵니다. 테두리는 계기판에서만 보입니다.");
         else t = (On("map") ? "아이폰이 지도를 보내지 않아 회전 안내가 대신 나옵니다." : "회전 안내 (순정식): 화살표, 차선, 거리, 길 이름이 나옵니다.");
         note.Text = t + "\n그림은 예시입니다. 실제 차의 위치, 크기, 색은 다를 수 있고, 실제 앱이 지도를 보내는지는 알 수 없습니다.";
-        drive.Enabled = ShowsMap && !HudOn && (Frame == "id7live" || Frame == "id7cockpit");
+        drive.Enabled = ShowsMap && !HudOn && (Frame == "id7live" || Frame == "id7cockpit" || Frame == "id8cockpit");
         if (!drive.Enabled) { kph = 60; rpm = 1650; ticks = 0; }
         view.Invalidate();
     }
@@ -119,28 +119,29 @@ class VirtualCar : Form {
     // the real pixels of src/ours/m_frame.hpp, drawn by build/make-frame-pictures.sh: both side bars (49 + 49 columns), one design below the other
     static readonly Image FrameBars = Image.FromStream(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("frames.png"));
     static readonly string[] FrameOrder = { "m", "msport", "toro", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star", "id7", "id7live" };
-    // the real pixels of src/ours/cockpit.hpp: both instruments dark, both lit, then the characters 0-9 . - in cells of 50 x 56
+    // the real pixels of src/ours/cockpit.hpp, 738 rows for ID7, then for ID8: both instruments dark, both lit, then the characters 0-9 . - in cells of 50 x 56
     static readonly Image CockpitParts = Image.FromStream(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("cockpit.png"));
-    void Cockpit(Graphics g) {
-        const float k = 388f / 620; const int w = 168;
+    void Cockpit(Graphics g, int kind) {
+        const float k = 388f / 620; const int w = 168; int at0 = kind * 738;
         for (int side = 0; side < 2; side++) {
             float x = 406 + (side == 0 ? 0 : (620 - w) * k), part = Math.Min(1, side == 0 ? kph / 250 : rpm / 7000), edge = 290 - 268 * part;
-            g.DrawImage(CockpitParts, new RectangleF(x, 125, w * k, edge * k), new RectangleF(side * w, 0, w, edge), GraphicsUnit.Pixel);
-            g.DrawImage(CockpitParts, new RectangleF(x, 125 + edge * k, w * k, (313 - edge) * k), new RectangleF(side * w, 313 + edge, w, 313 - edge), GraphicsUnit.Pixel);
-            float tip = 107 - 52 * (edge - 156) * (edge - 156) / (156 * 156), a = side == 0 ? tip - 24 : w - 1 - tip - 12, b = side == 0 ? tip - 15 : w - 1 - tip - 7;
-            g.FillRectangle(Brushes.White, x + a * k, 125 + edge * k - .5f, 36 * k, 1); g.FillRectangle(Brushes.White, x + b * k, 125 + (edge - 1) * k - .5f, 22 * k, 2);  // the needle
+            g.DrawImage(CockpitParts, new RectangleF(x, 125, w * k, edge * k), new RectangleF(side * w, at0, w, edge), GraphicsUnit.Pixel);
+            g.DrawImage(CockpitParts, new RectangleF(x, 125 + edge * k, w * k, (313 - edge) * k), new RectangleF(side * w, at0 + 313 + edge, w, 313 - edge), GraphicsUnit.Pixel);
+            float tip = 107 - 52 * (edge - 156) * (edge - 156) / (156 * 156), a = side == 0 ? tip - 24 : w - 1 - tip - 12, b = side == 0 ? tip - 15 : w - 1 - tip - 7, la = 36, lb = 22;
+            if (kind == 1) { tip = 4 + Math.Abs(edge - 156) * 62 / 134; la = 56; lb = 52; a = side == 0 ? tip : w - 1 - tip - la; b = side == 0 ? tip : w - 1 - tip - lb; }
+            g.FillRectangle(Brushes.White, x + a * k, 125 + edge * k - .5f, la * k, 1); g.FillRectangle(Brushes.White, x + b * k, 125 + (edge - 1) * k - .5f, lb * k, 2);  // the needle
             string text = side == 0 ? ((int)kph).ToString() : (rpm / 1000).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
             float width = -5.5f; foreach (char c in text) width += c == '.' ? 8.25f : 27.5f;
-            float at = (side == 0 ? 46 : w - 1 - 46) - width / 2;
+            float at = (side == 0 ? (kind == 1 ? 107 : 46) : w - 1 - (kind == 1 ? 107 : 46)) - width / 2;
             foreach (char c in text) {
                 int i = "0123456789.-".IndexOf(c);
-                g.DrawImage(CockpitParts, new RectangleF(x + (at + (c == '.' ? 1.4f : 11f) - 25) * k, 125 + (156 - 28) * k, 50 * k, 56 * k), new RectangleF(i % 6 * 50, 626 + i / 6 * 56, 50, 56), GraphicsUnit.Pixel);
+                g.DrawImage(CockpitParts, new RectangleF(x + (at + (c == '.' ? 1.4f : 11f) - 25) * k, 125 + (156 - 28) * k, 50 * k, 56 * k), new RectangleF(i % 6 * 50, at0 + 626 + i / 6 * 56, 50, 56), GraphicsUnit.Pixel);
                 at += c == '.' ? 8.25f : 27.5f;
             }
         }
     }
     void Frames(Graphics g) {
-        if (Frame == "id7cockpit") { Cockpit(g); return; }
+        if (Frame == "id7cockpit" || Frame == "id8cockpit") { Cockpit(g, Frame == "id8cockpit" ? 1 : 0); return; }
         int n = Array.IndexOf(FrameOrder, Frame); if (n < 0) return;
         for (int side = 0; side < 2; side++)
             g.DrawImage(FrameBars, new RectangleF(side == 0 ? 406 : 763, 125, 31, 196), new RectangleF(side * 49, n * 313, 49, 313), GraphicsUnit.Pixel);

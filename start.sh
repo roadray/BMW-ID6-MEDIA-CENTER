@@ -54,16 +54,17 @@ do_mframe() {
     echo "테두리는 계기판 지도 양옆에만 나옵니다."
     echo "  레이싱   1 = M 리본   2 = M Sport 곡선   3 = Toro 불꽃   13 = ID7 블레이드"
     echo "          14 = ID7 라이브 (왼쪽 속도, 오른쪽 RPM에 따라 움직임)   15 = ID7 콕핏 (지도 칸 안에 속도계와 RPM)"
+    echo "          16 = ID8 콕핏 (구리빛 꺾인 속도계와 RPM)"
     echo "  럭셔리   4 = ID8 구리빛   5 = 골드 트위스트   6 = 진주"
     echo "  빛     7 = 네온   8 = 오로라   9 = 앰비언트 조명"
     echo "  자연    10 = 바다 물결   11 = 벚꽃   12 = 별밤"
     printf '번호 (0 = 끄기): '
     read -r m
-    case "$m" in 1) m=m ;; 2) m=msport ;; 3) m=toro ;; 4) m=id8 ;; 5) m=gold ;; 6) m=pearl ;; 7) m=neon ;; 8) m=aurora ;; 9) m=ambient ;; 10) m=ocean ;; 11) m=sakura ;; 12) m=star ;; 13) m=id7 ;; 14) m=id7live ;; 15) m=id7cockpit ;; 0) m=off ;; *) echo "취소했습니다."; return 1 ;; esac
+    case "$m" in 1) m=m ;; 2) m=msport ;; 3) m=toro ;; 4) m=id8 ;; 5) m=gold ;; 6) m=pearl ;; 7) m=neon ;; 8) m=aurora ;; 9) m=ambient ;; 10) m=ocean ;; 11) m=sakura ;; 12) m=star ;; 13) m=id7 ;; 14) m=id7live ;; 15) m=id7cockpit ;; 16) m=id8cockpit ;; 0) m=off ;; *) echo "취소했습니다."; return 1 ;; esac
     o=$(sh maptool.sh mframe-$m 2>&1)
     case "$o" in
         *"LIVE_CHECK ok"*"MFRAME_$m"*) echo "바꿨습니다. 차의 속도와 RPM을 읽었습니다." ;;
-        *"MFRAME_id7live"*|*"MFRAME_id7cockpit"*) echo "바꿨지만 차의 속도와 RPM을 읽지 못했습니다. 시동을 켜고 다시 해 보세요. 값이 없으면 막대는 어둡고 숫자는 -- 로 나옵니다." ;;
+        *"MFRAME_id7live"*|*"MFRAME_id7cockpit"*|*"MFRAME_id8cockpit"*) echo "바꿨지만 차의 속도와 RPM을 읽지 못했습니다. 시동을 켜고 다시 해 보세요. 값이 없으면 막대는 어둡고 숫자는 -- 로 나옵니다." ;;
         *"MFRAME_$m"*) echo "바꿨습니다. 지도가 잠시 사라졌다가 다시 나올 수 있습니다." ;;
         *"cannot connect"*) HU_PASSWORD=; echo "접속하지 못했습니다. 비밀번호와 연결을 확인하세요."; return 1 ;;
         *) echo "바꾸지 못했습니다. 이 버전을 먼저 2번으로 설치하세요."; return 1 ;;

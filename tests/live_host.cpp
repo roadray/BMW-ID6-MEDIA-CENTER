@@ -37,35 +37,37 @@ int main(int c, char** v) {
         printf("map %u past %u rising %u zero %u full %u\n", map, past, order, lit_rows(p, dark, 0), lit_rows(p, dark, 1) > 300);
         return 0;
     }
-    if (!strcmp(v[1], "cockpit")) {  // cockpit <kph> <rpm> <file>: over a grey-blue map with lines
-        const int kph = atoi(v[2]), rpm = atoi(v[3]);
+    if (!strcmp(v[1], "cockpit")) {  // cockpit <kph> <rpm> <file> [1: ID8]: over a grey-blue map with lines
+        const int kph = atoi(v[2]), rpm = atoi(v[3]), kind = c > 5 ? atoi(v[5]) : 0;
         std::vector<uint8_t> map(620 * 313 * 4 + 16, 0x55), p, hud;
         for (int y = 0; y < 313; ++y) for (int x = 0; x < 620; ++x) {
             uint8_t* q = &map[(y * 620 + x) * 4]; const bool side = x < 49 || x >= 571, road = (x + y / 3) % 90 < 6 || (y + x / 8) % 70 < 5;
             q[0] = side ? 0 : road ? 98 : 58; q[1] = side ? 0 : road ? 86 : 46; q[2] = side ? 0 : road ? 78 : 38; q[3] = 255;
         }
         p = map;
-        cockpit::paint(&p[0], 620, 313, true, true, live::Bars::follow(-1, kph, live::TopKph), live::Bars::follow(-1, rpm, live::TopRpm), kph, rpm);
+        cockpit::paint(&p[0], 620, 313, true, true, live::Bars::follow(-1, kph, live::TopKph), live::Bars::follow(-1, rpm, live::TopRpm), kph, rpm, kind);
         const std::vector<uint8_t> first = p;
-        for (int i = 0; i < 5; ++i) cockpit::paint(&p[0], 620, 313, false, true, live::Bars::follow(-1, kph, live::TopKph), live::Bars::follow(-1, rpm, live::TopRpm), kph, rpm);
+        for (int i = 0; i < 5; ++i) cockpit::paint(&p[0], 620, 313, false, true, live::Bars::follow(-1, kph, live::TopKph), live::Bars::follow(-1, rpm, live::TopRpm), kph, rpm, kind);
         unsigned middle = 0, past = 0, alpha = 0;
         for (int y = 0; y < 313; ++y) for (int x = 0; x < 620; ++x) {
             if (x >= cockpit::Side && x < 620 - cockpit::Side) middle += memcmp(&p[(y * 620 + x) * 4], &map[(y * 620 + x) * 4], 4) != 0;
             alpha += p[(y * 620 + x) * 4 + 3] != 255;
         }
         for (int i = 0; i < 16; ++i) past += p[620 * 313 * 4 + i] != 0x55;
-        hud = p; cockpit::paint(&hud[0], 620, 313, false, false, 10, 10, 1, 1);
+        hud = p; cockpit::paint(&hud[0], 620, 313, false, false, 10, 10, 1, 1, kind);
         if (c > 4) { FILE* f = fopen(v[4], "wb"); fprintf(f, "P6 620 313 255\n"); for (int i = 0; i < 620 * 313; ++i) { fputc(p[i * 4 + 2], f); fputc(p[i * 4 + 1], f); fputc(p[i * 4], f); } fclose(f); }
         printf("middle %u past %u alpha %u repeat %d hud %d\n", middle, past, alpha, p == first, hud == map);
         return 0;
     }
-    if (!strcmp(v[1], "sheet")) {  // sheet <file>: raw BGRA, 336 wide: both panels dark, both lit, then 12 characters in cells of 50 x 56
+    if (!strcmp(v[1], "sheet")) {  // sheet <file>: raw BGRA, 336 wide, 738 rows for each kind: both panels dark, both lit, then 12 characters in cells of 50 x 56
         FILE* f = fopen(v[2], "wb"); std::vector<uint8_t> a(cockpit::Side * 313 * 4), b(a);
-        for (int on = 0; on < 2; ++on) { cockpit::panel(&a[0], 0, on); cockpit::panel(&b[0], 1, on);
+        for (int kind = 0; kind < cockpit::Kinds; ++kind) {
+        for (int on = 0; on < 2; ++on) { cockpit::panel(&a[0], 0, on, kind); cockpit::panel(&b[0], 1, on, kind);
             for (int y = 0; y < 313; ++y) { fwrite(&a[y * 672], 1, 672, f); fwrite(&b[y * 672], 1, 672, f); } }
         std::vector<uint8_t> g(336 * 112 * 4, 0); const char* const all = "0123456789.-";
-        for (int i = 0; i < 12; ++i) { const char t[2] = {all[i], 0}; cockpit::text(&g[0], 336, 112, t, 25 + i % 6 * 50, 28 + i / 6 * 56, cockpit::NumberUnit, cockpit::NumberHalf, 0xffffff); }
-        fwrite(&g[0], 1, g.size(), f); fclose(f); return 0;
+        for (int i = 0; i < 12; ++i) { const char t[2] = {all[i], 0}; cockpit::text(&g[0], 336, 112, t, 25 + i % 6 * 50, 28 + i / 6 * 56, cockpit::NumberUnit, cockpit::number_half(kind), 0xffffff, cockpit::lean(kind)); }
+        fwrite(&g[0], 1, g.size(), f); }
+        fclose(f); return 0;
     }
     // read <port> <milliseconds>: follow the gateway, print each change of the bars
     live::target().ip = 0x7f000001; live::target().port = unsigned(atoi(v[2]));

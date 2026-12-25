@@ -1,7 +1,7 @@
 // m_frame.hpp - optional frame in the two empty side bars of the cluster map (libmapplayer-m.so only).
-// Fifteen designs in four concepts, chosen with MAP_FRAME=<name>: racing (m, msport, toro, id7, id7live, id7cockpit), luxury (id8, gold, pearl),
+// Sixteen designs in four concepts, chosen with MAP_FRAME=<name>: racing (m, msport, toro, id7, id7live, id7cockpit), luxury (id8, gold, pearl, id8cockpit),
 // light (neon, aurora, ambient), nature (ocean, sakura, star). Pure decoration, except id7live: its left blade follows the
-// road speed and its right blade the engine speed (live.hpp), without figures; without fresh values both stay dark. id7cockpit is drawn by cockpit.hpp.
+// road speed and its right blade the engine speed (live.hpp), without figures; without fresh values both stay dark. id7cockpit and id8cockpit are drawn by cockpit.hpp.
 // Drawn only in the PaddingX columns left and right of the picture: the map itself is never touched, and the HUD
 // picture, which is sampled from the map area alone, never shows them. Integers only (no float library on the unit).
 #pragma once
@@ -11,10 +11,10 @@
 
 namespace m_frame {
 enum { Pad = 49, Rows = 313 };
-enum Style { M = 0, MSport, Toro, Id8, Gold, Pearl, Neon, Aurora, Ambient, Ocean, Sakura, Star, Id7, Id7Live, Id7Cockpit, Styles };
+enum Style { M = 0, MSport, Toro, Id8, Gold, Pearl, Neon, Aurora, Ambient, Ocean, Sakura, Star, Id7, Id7Live, Id7Cockpit, Id8Cockpit, Styles };
 
 inline Style style_from(const char* name) {  // anything unknown: M
-    static const char* const names[Styles] = {"m", "msport", "toro", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star", "id7", "id7live", "id7cockpit"};
+    static const char* const names[Styles] = {"m", "msport", "toro", "id8", "gold", "pearl", "neon", "aurora", "ambient", "ocean", "sakura", "star", "id7", "id7live", "id7cockpit", "id8cockpit"};
     for (int i = 0; name && i < Styles; ++i) if (!strcmp(name, names[i])) return Style(i);
     return M;
 }
@@ -179,7 +179,7 @@ inline const Design& design(Style style) {
         NBT_DESIGN(copper, copper, true), NBT_DESIGN(gold, gold, true), NBT_DOTTED(string, pearls, true),
         NBT_DESIGN(neon, neon, true), NBT_DESIGN(aurora, aurora, true), NBT_DESIGN(ambient, ambient, true),
         NBT_DESIGN(ocean, ocean, true), NBT_DOTTED(breeze, petals, true), NBT_DOTTED(milky, stars, true),
-        NBT_DESIGN(blade, blade, true), NBT_DESIGN(blade, blade, true), NBT_DESIGN(blade, blade, true)};
+        NBT_DESIGN(blade, blade, true), NBT_DESIGN(blade, blade, true), NBT_DESIGN(blade, blade, true), NBT_DESIGN(copper, copper, true)};
     return all[style];
 }
 #undef NBT_DESIGN
@@ -187,7 +187,7 @@ inline const Design& design(Style style) {
 #undef NBT_LINE
 
 inline bool is_live() { return style_from(getenv("MAP_FRAME")) == Id7Live; }
-inline bool is_cockpit() { return style_from(getenv("MAP_FRAME")) == Id7Cockpit; }
+inline int cockpit_kind() { const Style s = style_from(getenv("MAP_FRAME")); return s == Id7Cockpit ? 0 : s == Id8Cockpit ? 1 : -1; }  // cockpit::Kind; -1: none
 
 // Both bars of a design into pixels that are zero.
 inline void render(uint8_t* pixels, const Design& d) {
@@ -211,7 +211,7 @@ inline const uint8_t* bars() {
     static bool drawn = false;
     if (!drawn) {
         render(pixels, design(style_from(getenv("MAP_FRAME"))));
-        if (is_live() || is_cockpit()) darken(pixels);
+        if (is_live() || cockpit_kind() >= 0) darken(pixels);
         drawn = true;
     }
     return pixels;

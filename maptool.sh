@@ -430,9 +430,9 @@ case "$ACTION" in
         if [ "$FW_CONN" = "$CONN_SHA" ]; then say "  Connectivity: the tested build"
         else say "  Connectivity $FW_CONN: another build, complete program: accepted, not tried in a car yet"; fi ;;
     fetch-check) fw_fetch ;;
-    mframe-m|mframe-msport|mframe-toro|mframe-id8|mframe-gold|mframe-pearl|mframe-neon|mframe-aurora|mframe-ambient|mframe-ocean|mframe-sakura|mframe-star|mframe-id7|mframe-id7live|mframe-id7cockpit|mframe-off)  # frame beside the cluster map (never on the HUD); off by default
+    mframe-m|mframe-msport|mframe-toro|mframe-id8|mframe-gold|mframe-pearl|mframe-neon|mframe-aurora|mframe-ambient|mframe-ocean|mframe-sakura|mframe-star|mframe-id7|mframe-id7live|mframe-id7cockpit|mframe-id8cockpit|mframe-off)  # frame beside the cluster map (never on the HUD); off by default
         connect
-        case "$1" in mframe-id7live|mframe-id7cockpit) r "[ -s $UD/libmapplayer-m.so ] && ksh $UD/mapsvc.sh live" | tee -a "$LOG" ;; esac  # before the switch: one reader at a time
+        case "$1" in mframe-id7live|mframe-id7cockpit|mframe-id8cockpit) r "[ -s $UD/libmapplayer-m.so ] && ksh $UD/mapsvc.sh live" | tee -a "$LOG" ;; esac  # before the switch: one reader at a time
         r "ksh $UD/mapsvc.sh mframe ${1#mframe-}" | tee -a "$LOG" ;;
     nav-g30|nav-org) nav_set "${1#nav-}" ;;
     nav-keep)  # after an install: the G30 guidance, unless the driver went back to the original one
